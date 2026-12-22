@@ -17,7 +17,7 @@ import time
 from typing import Callable
 
 from config import settings
-from voice import speech_to_text, text_to_speech, wake_word
+from voice import listening, normalizer, speech_to_text, text_to_speech, wake_word
 
 
 class VoiceSession:
@@ -43,7 +43,7 @@ class VoiceSession:
 
     # --- durum ---------------------------------------------------------------
     def available(self) -> bool:
-        return speech_to_text.available()
+        return listening.available()
 
     # --- yaşam döngüsü -------------------------------------------------------
     def start(self) -> bool:
@@ -65,13 +65,17 @@ class VoiceSession:
     # --- döngü ---------------------------------------------------------------
     def _loop(self) -> None:
         while not self._stop.is_set():
-            text = speech_to_text.listen(timeout=self.wake_timeout, phrase_limit=self.phrase_limit)
+            text = listening.listen_phrase(timeout=self.wake_timeout, phrase_limit=self.phrase_limit)
             if not text:
                 # sessizlik → hareketsizlik süresi dolduysa oturumu kapat
                 if self.awake and self.idle_timeout and self.idle_timeout > 0:
                     if getattr(self, "_awake_since", None) and (time.time() - self._awake_since) > self.idle_timeout:
                         self.awake = False
                         self.on_text("", "Bekleme moduna geçtim efendim.")
+                continue
+
+            text = normalizer.normalize(text)
+            if not text:
                 continue
 
             # 1) uyandırma kelimesi

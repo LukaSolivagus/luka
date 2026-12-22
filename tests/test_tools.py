@@ -77,3 +77,25 @@ def test_sesli_okuma_kesme():
     from voice import text_to_speech as tts
 
     assert tts.stop() in (True, False)
+
+
+def test_konusma_normalize():
+    from voice.normalizer import normalize
+
+    assert normalize("Luka saat kaç") == "luka saat kaç"
+    assert normalize("luka, hesap makinasını aç") == "luka, hesap makinesi aç"
+    assert normalize("Google da hava durumu ara") == "google da hava durumu ara"
+
+
+def test_gelismis_dinleme_hazir():
+    from voice import listening
+
+    assert listening.available() is True
+
+
+def test_dinleme_sessizlikte_cokmez():
+    from voice import listening
+
+    # mikrofon sessizken bile çökmemeli; None ya da boş metin döner
+    result = listening.listen_phrase(timeout=1.5, phrase_limit=2.0)
+    assert result is None or isinstance(result, str)

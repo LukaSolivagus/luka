@@ -64,11 +64,11 @@ class Assistant:
         intent = command.intent
 
         if intent == "greeting":
-            return f"Merhaba, ben {self.name}. Ne yapmamı istersin?"
+            return f"Merhaba efendim, ben {self.name}. Size nasıl yardımcı olabilirim?"
         if intent == "time":
-            return f"Şu an {datetime.now().strftime('%H:%M')}."
+            return f"Şu an saat {datetime.now().strftime('%H:%M')} efendim."
         if intent == "date":
-            return f"Bugün {datetime.now().strftime('%d.%m.%Y')}."
+            return f"Bugün {datetime.now().strftime('%d.%m.%Y')} efendim."
         if intent == "system_info":
             return self._system_info()
         if intent == "open_app":
@@ -94,7 +94,7 @@ class Assistant:
     # --- araç köprüleri ------------------------------------------------------
     def _system_info(self) -> str:
         if not self.use_tools:
-            return "Sistem bilgisi modülü bağlı değil."
+            return "Sistem bilgisi modülü bağlı değil efendim."
         permissions.require("system_control", "info")
         from tools import system_control
 
@@ -102,7 +102,7 @@ class Assistant:
 
     def _open_app(self, target: str) -> str:
         if not target:
-            return "Hangi uygulamayı açmamı istersin?"
+            return "Hangi uygulamayı açmamı istersiniz efendim?"
         if not self.use_tools:
             return f"Uygulama açma modülü bağlı değil: {target}"
         permissions.require("application_control", "open")
@@ -120,7 +120,7 @@ class Assistant:
 
     def _close_app(self, target: str) -> str:
         if not target:
-            return "Hangi uygulamayı kapatmamı istersin?"
+            return "Hangi uygulamayı kapatmamı istersiniz efendim?"
         if not self.use_tools:
             return f"Uygulama kapatma modülü bağlı değil: {target}"
         permissions.require("application_control", "close")
@@ -131,11 +131,11 @@ class Assistant:
 
     def _list_apps(self) -> str:
         if not self.use_tools:
-            return "Uygulama listesi modülü bağlı değil."
+            return "Uygulama listesi modülü bağlı değil efendim."
         from tools import application_control
 
         names = application_control.list_running(limit=15)
-        return "Çalışan uygulamalar: " + ", ".join(names) if names else "Çalışan uygulama listesi okunamadı."
+        return "Çalışan uygulamalar: " + ", ".join(names) if names else "Çalışan uygulama listesini okuyamadım efendim."
 
     def _web_search(self, query: str) -> str:
         if not query:
@@ -160,32 +160,37 @@ class Assistant:
 
     def _remember(self, content: str) -> str:
         if not content:
-            return "Neyi hatırlamamı istersin?"
+            return "Neyi hatırlamamı istersiniz efendim?"
         if self.memory is None:
-            return "Hafıza modülü henüz bağlı değil."
+            return "Hafıza modülü henüz bağlı değil efendim."
         permissions.require("memory", "write")
         self.memory.remember(content)
-        return f"Kaydettim: {content}"
+        return f"Kaydettim efendim: {content}"
 
     def _memory_search(self, query: str) -> str:
         if self.memory is None:
-            return "Hafıza modülü henüz bağlı değil."
+            return "Hafıza modülü henüz bağlı değil efendim."
         permissions.require("memory", "read")
         hits = self.memory.recall(query)
         if not hits:
-            return "Hafızamda bununla ilgili bir şey bulamadım."
+            return "Hafızamda bununla ilgili bir şey bulamadım efendim."
         return "Hatırladıklarım:\n" + "\n".join(f"- {h.content}" for h in hits[:5])
 
     def _ai_fallback(self, text: str) -> str:
         if self.ai is not None:
             return self.ai.answer(text)
         if not settings.AI_ENABLED:
-            return "Bunu anlayamadım. Yapay zekâ şu anda kapalı, temel komutlardan birini dene (yardım)."
-        return "Yapay zekâ modülü henüz bağlı değil."
+            return "Bunu anlayamadım efendim. Yapay zekâ şu anda kapalı; \"yardım\" yazarsanız yapabildiklerimi söylerim."
+        return "Yapay zekâ modülü henüz bağlı değil efendim."
 
     def _help(self) -> str:
         return (
-            "Şunları yapabilirim: merhaba, saat kaç, sistem durumu, "
-            "<uygulama> aç, <uygulama> kapat, ara: <konu>, "
-            "hatırla <not>, hatırlıyor musun <konu>, çalışan uygulamalar, yardım, çık."
+            "Elbette efendim. Şunları yapabilirim: "
+            "saat kaç, tarih ne, sistem durumu, "
+            "bir uygulamayı aç ya da kapat (örnek: Chrome'u aç), "
+            "internette ara (örnek: ara: hava durumu), "
+            "bir şeyi hatırlamamı isteyin (örnek: hatırla süt al), "
+            "hatırladıklarımı sorun (örnek: hatırlıyor musun süt), "
+            "çalışan uygulamaları sayayım, "
+            "ayrıca normal sohbet edebilirim. Çıkmak için çık yazın efendim."
         )
