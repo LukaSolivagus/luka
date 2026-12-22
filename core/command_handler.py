@@ -26,10 +26,18 @@ _INTENTS: list[tuple[str, tuple[str, ...]]] = [
     ("memory_search", ("hatırlıyor musun", "hafızada", "ne biliyorsun")),
     ("list_apps", ("çalışan uygulama", "açık uygulama", "ne açık")),
     ("web_search", ("ara:", "ara ", "internette ara", "google")),
-    ("open_app", ("aç", "başlat", "çalıştır")),
-    ("close_app", ("kapat", "durdur")),
+    # "aç"/"kapat" yalnızca cümle sonunda hedef fiili olarak sayılır;
+    # "kaç?", "açık", "açıklama" gibi kelimeleri yakalamasın.
+    ("open_app", (" aç", " aç.", " aç?", "aç ", "başlat", "çalıştır")),
+    ("close_app", (" kapat", " kapat.", " kapat?", "kapat ", "durdur")),
     ("help", ("yardım", "ne yapabilirsin", "komutlar")),
     ("exit", ("çık", "kapat kendini", "görüşürüz", "hoşça kal")),
+]
+
+# Tek başına "aç" / "kapat" (hedefsiz) en sonda dener; diğer niyetleri ezmez.
+_BARE_INTENTS: list[tuple[str, tuple[str, ...]]] = [
+    ("open_app", ("aç",)),
+    ("close_app", ("kapat",)),
 ]
 
 _WAKE = re.compile(r"^\s*(luka|luka,|luka:)\s*", re.IGNORECASE)
@@ -43,6 +51,10 @@ def detect_intent(text: str) -> Command:
         for kw in keywords:
             if kw in lowered:
                 return Command(raw=text, intent=intent, args=_extract_args(intent, lowered))
+    # Tek başına "aç" / "kapat": yalnızca tüm cümle o kelimeyse
+    for intent, keywords in _BARE_INTENTS:
+        if lowered in keywords:
+            return Command(raw=text, intent=intent, args=_extract_args(intent, lowered))
     return Command(raw=text, intent="unknown")
 
 
