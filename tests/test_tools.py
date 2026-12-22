@@ -51,3 +51,29 @@ def test_ilk_kurulum_taramasi_yoksa_bos():
     from tools import app_scanner
 
     assert isinstance(app_scanner.load(), dict)
+
+
+def test_ses_oturumu_yoksa_cokmez():
+    from voice.voice_session import VoiceSession
+
+    class FakeAssistant:
+        def handle_input(self, text):
+            return f"cevap: {text}"
+
+    vs = VoiceSession(FakeAssistant())
+    assert vs.running is False
+    vs.stop()  # başlatılmadan durdurma güvenli olmalı
+
+
+def test_uyandirma_kelimesi():
+    from voice import wake_word
+
+    assert wake_word.contains_wake_word("Luka, saat kaç")
+    assert wake_word.strip_wake_word("Luka, saat kaç") == "saat kaç"
+    assert not wake_word.contains_wake_word("merhaba")
+
+
+def test_sesli_okuma_kesme():
+    from voice import text_to_speech as tts
+
+    assert tts.stop() in (True, False)

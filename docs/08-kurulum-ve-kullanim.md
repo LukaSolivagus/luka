@@ -108,3 +108,26 @@ LUKA_CLOUD_AI_MODEL=
 
 ### Sesli yanıt
 `main.py --voice` veya `LUKA_VOICE_ENABLED=1` → her yanıt PowerShell `System.Speech` ile okunur.
+
+
+## Faz 3.6-3.7 — Ses sistemi
+
+### Kurulan paketler
+`faster-whisper` (yerel STT, çevrimdışı), `SpeechRecognition`, `pyaudio`, `numpy`.
+
+### Sesli oturum
+```
+.venv\Scripts\python.exe main.py --voice-session
+```
+* "Luka" deyin → uyanır ("Dinliyorum efendim.")
+* Söylediğiniz metne çevrilir (faster-whisper `small`, Türkçe)
+* Yanıt hem yazılır hem sesli okunur (PowerShell `System.Speech`)
+* "kapat / uyu / oturumu bitir" → oturum kapanır
+* Hareketsizlik süresi (`LUKA_IDLE_TIMEOUT`) dolunca bekleme moduna geçer
+* Konuşma sırasında `voice.text_to_speech.stop()` sesi keser
+
+### Notlar
+* Whisper modeli ilk kullanımda indirilir (~460 MB, `small`); sonraki çağrılar hızlıdır.
+* `voice/speech_to_text.py` WAV'ı 16 kHz float32 diziye çevirip modele verir
+  (PyAV/ffmpeg sürüm uyumsuzluğundan etkilenmez).
+* Mikrofon yoksa `available()` False döner, klavye kullanımı devam eder.

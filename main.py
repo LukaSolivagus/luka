@@ -10,6 +10,7 @@ Kullanım:  python main.py                    (etkileşimli metin modu)
 from __future__ import annotations
 
 import sys
+import time
 
 from config import settings
 from core.assistant import Assistant
@@ -56,6 +57,28 @@ def main(argv: list[str] | None = None) -> int:
             logger.info("Sistem tarandı: {} uygulama bulundu.", len(apps))
     except Exception:
         pass
+
+    if "--voice-session" in flags:
+        from voice.voice_session import VoiceSession
+
+        vs = VoiceSession(
+            assistant,
+            on_text=lambda user, reply: print(
+                f"Sen: {user}\n{settings.ASSISTANT_NAME}: {reply}" if user else f"{settings.ASSISTANT_NAME}: {reply}"
+            ),
+        )
+        if not vs.available():
+            print("Sesli oturum başlatılamadı: mikrofon veya ses paketleri bulunamadı.")
+            return 1
+        print(f"{settings.ASSISTANT_NAME} dinliyor. 'Luka' deyin (çıkmak için Ctrl+C).")
+        vs.start()
+        try:
+            while vs.running:
+                time.sleep(0.5)
+        except KeyboardInterrupt:
+            vs.stop()
+            print("\nSesli oturum kapatıldı.")
+        return 0
 
     if "--gui" in flags:
         from interface.desktop import DesktopApp

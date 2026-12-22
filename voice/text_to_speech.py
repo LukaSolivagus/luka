@@ -8,9 +8,14 @@ from __future__ import annotations
 
 import subprocess
 import sys
+import threading
+
+_proc: subprocess.Popen | None = None
+_lock = threading.Lock()
 
 
 def _speak_powershell(text: str, rate: int = 0) -> bool:
+    global _proc
     # Metni PowerShell'e güvenli geçir: tek tırnakları ikiye katla
     safe = text.replace("'", "''")
     script = (
@@ -20,14 +25,34 @@ def _speak_powershell(text: str, rate: int = 0) -> bool:
         f"$s.Speak('{safe}');"
     )
     try:
-        subprocess.run(
-            ["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
-            capture_output=True,
-            timeout=60,
-        )
+        with _lock:
+            proc = subprocess.Popen(
+                ["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            _proc = proc
+        try:
+            proc.wait(timeout=60)
+        except subprocess.TimeoutExpired:
+            proc.terminate()
         return True
     except Exception:
         return False
+
+
+def stop() -> bool:
+    """Sesli okumayı hemen kes (kullanıcı sözünü kestiğinde)."""
+    global _proc
+    with _lock:
+        if _proc is not None and _proc.poll() is None:
+            try:
+                _proc.terminate()
+            except Exception:
+                pass
+            _proc = None
+            return True
+    return False
 
 
 def speak(text: str, rate: int = 0) -> bool:
