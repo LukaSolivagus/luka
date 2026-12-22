@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Sanal ortam
+.venv/
+venv/
+
+# Sırlar
+.env
+
+# Çalışma zamanı verileri
+data/*.db
+logs/*.log
+
+# Editör
+.vscode/
+.idea/
