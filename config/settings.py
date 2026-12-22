@@ -40,7 +40,7 @@ LANGUAGE = os.getenv("LUKA_LANGUAGE", "tr")
 # --- Yapay zekâ -------------------------------------------------------------
 AI_ENABLED = os.getenv("LUKA_AI_ENABLED", "0") == "1"
 LOCAL_AI_URL = os.getenv("LUKA_LOCAL_AI_URL", "http://localhost:11434")
-LOCAL_AI_MODEL = os.getenv("LUKA_LOCAL_AI_MODEL", "llama3")
+LOCAL_AI_MODEL = os.getenv("LUKA_LOCAL_AI_MODEL", "llama3.2")
 CLOUD_AI_API_KEY = os.getenv("LUKA_CLOUD_AI_API_KEY", "")
 CLOUD_AI_MODEL = os.getenv("LUKA_CLOUD_AI_MODEL", "")
 CLOUD_AI_BASE_URL = os.getenv("LUKA_CLOUD_AI_BASE_URL", "https://api.openai.com/v1")
