@@ -44,6 +44,29 @@ class LocalAI:
         except Exception:
             return []
 
+    # --- sohbet (geçmişli) ----------------------------------------------------
+    def chat(self, messages: list[dict[str, str]], timeout: float | None = None) -> str | None:
+        """Mesaj listesiyle (/api/chat) yanıt üret. Başarısızsa None."""
+        if httpx is None:
+            return None
+        payload: dict[str, Any] = {
+            "model": self.model,
+            "messages": messages,
+            "stream": False,
+            "options": {"num_predict": 256},
+        }
+        try:
+            r = httpx.post(
+                f"{self.base_url}/api/chat",
+                json=payload,
+                timeout=timeout or self.timeout,
+            )
+            r.raise_for_status()
+            text = ((r.json().get("message") or {}).get("content") or "").strip()
+            return text or None
+        except Exception:
+            return None
+
     # --- yanıt ---------------------------------------------------------------
     def ask(self, prompt: str, system: str | None = None, timeout: float | None = None) -> str | None:
         """Yanıt üret. Başarısızsa None döner."""

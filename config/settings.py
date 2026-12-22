@@ -44,6 +44,10 @@ LOCAL_AI_MODEL = os.getenv("LUKA_LOCAL_AI_MODEL", "llama3.2")
 CLOUD_AI_API_KEY = os.getenv("LUKA_CLOUD_AI_API_KEY", "")
 CLOUD_AI_MODEL = os.getenv("LUKA_CLOUD_AI_MODEL", "")
 CLOUD_AI_BASE_URL = os.getenv("LUKA_CLOUD_AI_BASE_URL", "https://api.openai.com/v1")
+# Yerel modeli bulut yerine tercih et (gizlilik / hız)
+AI_PREFER_LOCAL = os.getenv("LUKA_AI_PREFER_LOCAL", "1") == "1"
+# Sesli yanıt (TTS) aç/kapat
+VOICE_ENABLED = os.getenv("LUKA_VOICE_ENABLED", "1") == "1"
 
 # --- Hafıza -----------------------------------------------------------------
 DATABASE_PATH = DATA_DIR / "luka.db"

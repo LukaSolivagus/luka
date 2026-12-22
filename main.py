@@ -67,7 +67,7 @@ def main(argv: list[str] | None = None) -> int:
         print(assistant.handle_input(" ".join(words)))
         return 0
 
-    speak = "--voice" in flags
+    speak = "--voice" in flags or settings.VOICE_ENABLED
     print(f"{settings.ASSISTANT_NAME} hazır. Çıkmak için 'çık' yaz.")
     while True:
         try:

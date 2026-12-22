@@ -74,3 +74,37 @@ Elle yeniden tarama:
 ```powershell
 .venv\Scripts\python.exe -c "from tools.app_scanner import scan; print(len(scan()))"
 ```
+
+## Faz 3 — Yapay zekâ katmanı
+
+### Dosyalar
+| Dosya | Görev |
+|---|---|
+| `ai/ai_manager.py` | Yapay zekâ yöneticisi: yönlendirici → yerel/bulut → temizleme → geçmiş |
+| `ai/local_ai.py` | Ollama bağlantısı (`/api/tags`, `/api/generate`, `/api/chat`) |
+| `ai/cloud_ai.py` | OpenAI uyumlu bulut istemcisi (`CLOUD_AI_API_KEY` gerekir) |
+| `ai/model_router.py` | Hangi modelin kullanılacağına karar verir |
+| `ai/prompts.py` | LUKA'nın sistem talimatı, sesli talimat, hata mesajları |
+| `ai/response_handler.py` | Cevap temizleme, sesli okumaya kısaltma |
+
+### Yönlendirme kuralları (`model_router.choose`)
+1. Yerel yoksa → bulut (varsa), yoksa `none`
+2. `LUKA_AI_PREFER_LOCAL=1` ise → yerel (varsayılan)
+3. İnternet yoksa → yerel
+4. Gizli içerik (şifre, kart, TC, sağlık…) → buluta gitmez, yerel
+5. Karmaşık istek (uzun metin, kod/analiz/çeviri işareti) → bulut
+6. Basit istek → yerel
+
+Bulut hata verirse otomatik olarak yerele düşülür (`last_reason = "bulut başarısız → yerel"`).
+
+### Ayarlar (.env)
+```
+LUKA_AI_ENABLED=1
+LUKA_AI_PREFER_LOCAL=1
+LUKA_VOICE_ENABLED=1
+LUKA_CLOUD_AI_API_KEY=
+LUKA_CLOUD_AI_MODEL=
+```
+
+### Sesli yanıt
+`main.py --voice` veya `LUKA_VOICE_ENABLED=1` → her yanıt PowerShell `System.Speech` ile okunur.
