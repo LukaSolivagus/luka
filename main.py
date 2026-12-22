@@ -6,6 +6,8 @@ Kullanım:  python main.py                    (etkileşimli metin modu)
            python main.py --gui              (masaüstü penceresi)
            python main.py --voice            (yanıtları sesli oku)
            python main.py --ai               (yapay zekâ açık)
+           python main.py --voice-session    (sesli oturum: "Luka" deyip konuş)
+           python main.py --help             (bu yardımı göster)
 """
 from __future__ import annotations
 
@@ -15,6 +17,37 @@ import time
 from config import settings
 from core.assistant import Assistant
 from core.logging_setup import setup_logging
+
+
+HELP_TEXT = """LUKA — kişisel yapay zekâ asistanı
+
+KULLANIM
+  python main.py                    Etkileşimli metin modu
+  python main.py "saat kaç"         Tek komut çalıştır ve çık
+  python main.py --gui              Masaüstü penceresi (PySide6)
+  python main.py --voice            Yanıtları sesli oku
+  python main.py --voice-session    Sesli oturum ("Luka" deyip konuş)
+  python main.py --ai               Yapay zekâyı aç (varsayılan: .env)
+  python main.py --help             Bu yardımı göster
+
+ÖRNEK KOMUTLAR
+  merhaba                       Selamlaşma
+  saat kaç / tarih ne           Saat ve tarih
+  sistem durumu                 CPU, RAM, disk, pil
+  Chrome'u aç / kapat           Uygulama aç/kapat
+  hesap makinesini aç           Uygulama aç
+  Google'da ara: hava durumu    İnternette ara
+  hatırla <not>                 Hafızaya kaydet
+  hatırlıyor musun <konu>       Hafızadan ara
+  yardım / çık                  Yardım, çıkış
+
+AYARLAR (.env)
+  LUKA_AI_ENABLED=1             Yapay zekâ açık
+  LUKA_AI_PREFER_LOCAL=1        Yerel modeli tercih et
+  LUKA_LOCAL_AI_MODEL=llama3.2  Yerel model adı
+  LUKA_VOICE_ENABLED=1          Sesli yanıt
+  LUKA_IDLE_TIMEOUT=900         Hareketsizlik süresi (saniye)
+"""
 
 
 def build_assistant(use_ai: bool = False) -> Assistant:
@@ -44,6 +77,10 @@ def main(argv: list[str] | None = None) -> int:
 
     flags = {a for a in argv if a.startswith("--")}
     words = [a for a in argv if not a.startswith("--")]
+
+    if "--help" in flags or "-h" in argv:
+        print(HELP_TEXT)
+        return 0
 
     assistant = build_assistant(use_ai="--ai" in flags)
     logger.info("{} başlatıldı.", settings.ASSISTANT_NAME)
