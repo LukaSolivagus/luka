@@ -55,3 +55,22 @@ pip install -r requirements.txt
 ## Gizlilik ve izin
 
 Bkz. `docs/05-guvenlik-ve-izinler.md`. Varsayılan ret; CONFIRM işlemleri onay ister.
+
+## Sistem taraması (ilk kurulum)
+
+LUKA ilk açılışta bilgisayardaki uygulamaları tarar ve `data/apps.json` dosyasına yazar
+(`tools/app_scanner.py`). Taranan kaynaklar:
+
+1. Başlat Menüsü kısayolları (kullanıcı + tüm kullanıcılar)
+2. Kayıt defteri "Programlar ve Özellikler" anahtarları
+3. `Program Files`, `Program Files (x86)`, `%LOCALAPPDATA%\Programs` altındaki `.exe` dosyaları
+4. `PATH` üzerindeki `.exe/.cmd/.bat` dosyaları
+
+Bu sayede `steam aç`, `whatsapp i aç`, `visual studio code aç` gibi komutlar çalışır.
+Mağaza (UWP) uygulamaları `shell:AppsFolder` üzerinden açılır.
+
+Elle yeniden tarama:
+
+```powershell
+.venv\Scripts\python.exe -c "from tools.app_scanner import scan; print(len(scan()))"
+```

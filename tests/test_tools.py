@@ -3,8 +3,9 @@ from voice import wake_word
 
 
 def test_uygulama_adi_cozumlenir():
-    assert application_control.resolve("notepad") == "notepad.exe"
-    assert application_control.resolve("hesap makinesi") == "calc.exe"
+    # Taranmış listeye göre tam yol dönebilir; ad her durumda doğru uygulamaya gitmeli
+    assert "notepad" in application_control.resolve("notepad").lower()
+    assert "calc" in application_control.resolve("hesap makinesi").lower()
 
 
 def test_uygulama_eki_kirpilir():
@@ -31,3 +32,22 @@ def test_uyandirma_kelimesi():
 
 def test_uyandirma_kelimesi_temizlenir():
     assert wake_word.strip_wake_word("Luka, saat kaç") == "saat kaç"
+
+
+def test_taranan_uygulama_acilir(monkeypatch):
+    """Taranmış listeden bilinmeyen bir uygulama bulunabilmeli."""
+    from tools import app_scanner
+
+    monkeypatch.setattr(app_scanner, "ensure_scanned", lambda: {"benim uygulamam": r"C:\Program Files\Benim\benim.exe"})
+    assert application_control.resolve("benim uygulamam") == r"C:\Program Files\Benim\benim.exe"
+
+
+def test_iyelik_ekli_ad():
+    assert "whatsapp" in application_control.resolve("whatsapp i").lower()
+    assert "steam" in application_control.resolve("steam i").lower()
+
+
+def test_ilk_kurulum_taramasi_yoksa_bos():
+    from tools import app_scanner
+
+    assert isinstance(app_scanner.load(), dict)

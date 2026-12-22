@@ -110,6 +110,13 @@ class Assistant:
 
         ok, msg = application_control.open_app(target)
         return f"{target} açılıyor efendim." if ok else f"Açamadım: {msg}"
+        if not self.use_tools:
+            return f"Uygulama açma modülü bağlı değil: {target}"
+        permissions.require("application_control", "open")
+        from tools import application_control
+
+        ok, msg = application_control.open_app(target)
+        return f"{target} açılıyor efendim." if ok else f"Açamadım: {msg}"
 
     def _close_app(self, target: str) -> str:
         if not target:

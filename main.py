@@ -47,6 +47,16 @@ def main(argv: list[str] | None = None) -> int:
     assistant = build_assistant(use_ai="--ai" in flags)
     logger.info("{} başlatıldı.", settings.ASSISTANT_NAME)
 
+    # İlk kurulum taraması: sistemdeki uygulamaları tara (data/apps.json)
+    try:
+        from tools import app_scanner
+
+        apps = app_scanner.ensure_scanned()
+        if apps:
+            logger.info("Sistem tarandı: {} uygulama bulundu.", len(apps))
+    except Exception:
+        pass
+
     if "--gui" in flags:
         from interface.desktop import DesktopApp
 

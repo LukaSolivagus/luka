@@ -71,10 +71,14 @@ def _extract_args(intent: str, lowered: str) -> dict[str, str]:
         for sep in (" aç", " kapat"):
             if sep in lowered:
                 target = lowered.replace(sep, "").strip()
-                # "şimdi VS Code'u aç" → baştaki zaman zarfını at
-                for filler in ("şimdi ", "hemen ", "lütfen ", "bana "):
-                    if target.startswith(filler):
-                        target = target[len(filler):]
+                # "şimdi VS Code'u aç" / "bana steam aç" → baştaki dolgu kelimeleri at
+                changed = True
+                while changed:
+                    changed = False
+                    for filler in ("şimdi ", "hemen ", "lütfen ", "bana ", "benim için "):
+                        if target.startswith(filler):
+                            target = target[len(filler):]
+                            changed = True
                 # "Chrome'u aç" → hedef "chrome", ekleri tools/application_control çözer
                 for case in ("'u", "'yu", "'yı", "'i", "'yi", "'ü", "'yü"):
                     if target.endswith(case):
