@@ -52,6 +52,9 @@ DATABASE_PATH = DATA_DIR / "luka.db"
 TTS_VOICE = os.getenv("LUKA_TTS_VOICE", "")
 TTS_RATE = int(os.getenv("LUKA_TTS_RATE", "180"))
 
+# --- Oturum -----------------------------------------------------------------
+IDLE_TIMEOUT_SECONDS = int(os.getenv("LUKA_IDLE_TIMEOUT", "900"))  # 15 dk
+
 # --- Günlük -----------------------------------------------------------------
 LOG_LEVEL = os.getenv("LUKA_LOG_LEVEL", "INFO")
 LOG_FILE = LOGS_DIR / "luka.log"

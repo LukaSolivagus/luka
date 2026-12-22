@@ -20,7 +20,11 @@ class Command:
 # Niyet sözlüğü: (niyet, anahtar kelimeler)
 _INTENTS: list[tuple[str, tuple[str, ...]]] = [
     ("greeting", ("merhaba", "selam", "günaydın", "iyi akşamlar", "hello")),
-    ("time", ("saat kaç", "saati söyle", "şu an saat")),
+    # "LUKA'yı kapat" / "oturumu bitir" önce gelir: "kapat" diye uygulama kapatmaya gitmesin
+    ("exit", ("luka'yı kapat", "lukayı kapat", "oturumu bitir", "oturumu kapat",
+              "kapat kendini", "görüşürüz", "hoşça kal", "çık")),
+    ("time", ("saat kaç", "saati söyle", "şu an saat", "saat")),
+    ("date", ("tarih ne", "bugün ayın kaçı", "bugün günlerden ne", "tarih")),
     ("system_info", ("sistem durumu", "sistem bilgisi", "ram", "cpu", "disk", "pil")),
     ("remember", ("hatırla", "unutma", "kaydet")),
     ("memory_search", ("hatırlıyor musun", "hafızada", "ne biliyorsun")),
@@ -31,7 +35,6 @@ _INTENTS: list[tuple[str, tuple[str, ...]]] = [
     ("open_app", (" aç", " aç.", " aç?", "aç ", "başlat", "çalıştır")),
     ("close_app", (" kapat", " kapat.", " kapat?", "kapat ", "durdur")),
     ("help", ("yardım", "ne yapabilirsin", "komutlar")),
-    ("exit", ("çık", "kapat kendini", "görüşürüz", "hoşça kal")),
 ]
 
 # Tek başına "aç" / "kapat" (hedefsiz) en sonda dener; diğer niyetleri ezmez.
@@ -40,7 +43,9 @@ _BARE_INTENTS: list[tuple[str, tuple[str, ...]]] = [
     ("close_app", ("kapat",)),
 ]
 
-_WAKE = re.compile(r"^\s*(luka|luka,|luka:)\s*", re.IGNORECASE)
+# "Luka, saat kaç" / "luka saat kaç" → uyandırma kelimesi atılır.
+# Ama "LUKA'yı kapat" gibi iyelik/ek alan haller korunur (tüm cümle eşleşsin).
+_WAKE = re.compile(r"^\s*(luka)(?:\s*[,:]\s*|\s+)", re.IGNORECASE)
 
 
 def detect_intent(text: str) -> Command:
@@ -66,6 +71,10 @@ def _extract_args(intent: str, lowered: str) -> dict[str, str]:
         for sep in (" aç", " kapat"):
             if sep in lowered:
                 target = lowered.replace(sep, "").strip()
+                # "şimdi VS Code'u aç" → baştaki zaman zarfını at
+                for filler in ("şimdi ", "hemen ", "lütfen ", "bana "):
+                    if target.startswith(filler):
+                        target = target[len(filler):]
                 # "Chrome'u aç" → hedef "chrome", ekleri tools/application_control çözer
                 for case in ("'u", "'yu", "'yı", "'i", "'yi", "'ü", "'yü"):
                     if target.endswith(case):
@@ -76,6 +85,14 @@ def _extract_args(intent: str, lowered: str) -> dict[str, str]:
         for prefix in ("ara:", "ara ", "internette ara ", "google "):
             if lowered.startswith(prefix):
                 return {"query": lowered[len(prefix):].strip()}
+        for suffix in ("'da ara", "'de ara", " da ara", " de ara", "'da google", "'de google"):
+            if lowered.endswith(suffix):
+                query = lowered[: -len(suffix)].strip()
+                # "Google'da ara" → arama motorunun kendisi sorgu değil
+                return {"query": "" if query in ("google", "") else query}
+        # "Google'da hava durumu ara" → hava durumu
+        cleaned = lowered.replace("google'da", "").replace("google'de", "").replace("ara", "").strip()
+        return {"query": cleaned}
     if intent == "remember":
         for prefix in ("hatırla ", "hatırla:", "unutma ", "kaydet ", "kaydet:"):
             if lowered.startswith(prefix):

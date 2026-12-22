@@ -36,6 +36,9 @@ class Assistant:
         """Kullanıcıdan gelen metni işle ve yanıt döndür."""
         if not self.sessions.is_active:
             self.sessions.start()
+        session = self.sessions.current
+        if session is not None:
+            session.touch()
 
         self.events.publish("command.received", {"text": text, "source": source})
         command = self.handler.handle(text, source=source)
@@ -64,6 +67,8 @@ class Assistant:
             return f"Merhaba, ben {self.name}. Ne yapmamı istersin?"
         if intent == "time":
             return f"Şu an {datetime.now().strftime('%H:%M')}."
+        if intent == "date":
+            return f"Bugün {datetime.now().strftime('%d.%m.%Y')}."
         if intent == "system_info":
             return self._system_info()
         if intent == "open_app":
@@ -82,7 +87,7 @@ class Assistant:
             return self._help()
         if intent == "exit":
             self.sessions.close()
-            return "Görüşürüz."
+            return "Görüşmek üzere efendim."
         # unknown → yapay zekâ (varsa)
         return self._ai_fallback(command.raw)
 
@@ -104,7 +109,7 @@ class Assistant:
         from tools import application_control
 
         ok, msg = application_control.open_app(target)
-        return msg if ok else f"Açamadım: {msg}"
+        return f"{target} açılıyor efendim." if ok else f"Açamadım: {msg}"
 
     def _close_app(self, target: str) -> str:
         if not target:
@@ -115,7 +120,7 @@ class Assistant:
         from tools import application_control
 
         ok, msg = application_control.close_app(target)
-        return msg if ok else f"Kapatamadım: {msg}"
+        return f"{target} kapatıldı efendim." if ok else f"Kapatamadım: {msg}"
 
     def _list_apps(self) -> str:
         if not self.use_tools:
@@ -127,13 +132,24 @@ class Assistant:
 
     def _web_search(self, query: str) -> str:
         if not query:
-            return "Ne aramamı istersin?"
+            # "Google'da ara" → tarayıcıda Google aç
+            ok, msg = self._open_url("https://www.google.com")
+            return msg if ok else "Ne aramamı istersin?"
         if not self.use_tools:
             return f"Web arama modülü bağlı değil: {query}"
         permissions.require("web_search", "search")
         from tools import web_search
 
         return web_search.search_text(query)
+
+    def _open_url(self, url: str) -> tuple[bool, str]:
+        import webbrowser
+
+        try:
+            webbrowser.open(url)
+            return True, "Tarayıcı açılıyor efendim."
+        except Exception as exc:
+            return False, f"Tarayıcı açılamadı: {exc}"
 
     def _remember(self, content: str) -> str:
         if not content:

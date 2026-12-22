@@ -35,3 +35,25 @@ def test_handler_kaynagi_isaretler():
     cmd = CommandHandler().handle("merhaba", source="voice")
     assert cmd.source == "voice"
     assert cmd.intent == "greeting"
+
+
+def test_tarih_sorusu():
+    assert detect_intent("Tarih ne?").intent == "date"
+
+
+def test_oturum_bitirme():
+    assert detect_intent("Oturumu bitir").intent == "exit"
+    assert detect_intent("LUKA'yı kapat").intent == "exit"
+
+
+def test_google_da_ara():
+    assert detect_intent("Google'da ara").intent == "web_search"
+    assert detect_intent("Google'da hava durumu ara").args["query"] == "hava durumu"
+
+
+def test_hesap_makinesi_hedefi():
+    assert detect_intent("Hesap makinesini aç").intent == "open_app"
+
+
+def test_simdi_oneki_atilir():
+    assert detect_intent("şimdi VS Code'u aç").args["target"] == "vs code"
