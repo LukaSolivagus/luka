@@ -13,6 +13,7 @@ venv/
 
 # Çalışma zamanı verileri
 data/*.db
+data/apps.json
 logs/*.log
 
 # Editör
