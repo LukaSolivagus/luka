@@ -12,7 +12,7 @@ def test_saat():
 def test_uygulama_acma_hedefi():
     cmd = detect_intent("Chrome'u aç")
     assert cmd.intent == "open_app"
-    assert cmd.args["target"] == "chrome'u"
+    assert cmd.args["target"] == "chrome"
 
 
 def test_uygulama_acma_onekli():

@@ -43,6 +43,7 @@ LOCAL_AI_URL = os.getenv("LUKA_LOCAL_AI_URL", "http://localhost:11434")
 LOCAL_AI_MODEL = os.getenv("LUKA_LOCAL_AI_MODEL", "llama3")
 CLOUD_AI_API_KEY = os.getenv("LUKA_CLOUD_AI_API_KEY", "")
 CLOUD_AI_MODEL = os.getenv("LUKA_CLOUD_AI_MODEL", "")
+CLOUD_AI_BASE_URL = os.getenv("LUKA_CLOUD_AI_BASE_URL", "https://api.openai.com/v1")
 
 # --- Hafıza -----------------------------------------------------------------
 DATABASE_PATH = DATA_DIR / "luka.db"

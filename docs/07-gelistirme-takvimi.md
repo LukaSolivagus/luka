@@ -30,7 +30,8 @@ Süreler öneridir; her fazın sonunda "çıktı" maddeleri tamamlanmadan sonrak
 - [x] `core/event_manager.py` → `session_manager.py` → `command_handler.py` → `assistant.py`
 - [x] `main.py` giriş noktası, `core/logging_setup.py`, `pytest` iskeleti
 - [x] Terminal ile metin komutu; AI kapalıyken temel komutlar
-- [ ] Git etiketi: `faz-2`
+- [x] Git etiketi: `faz-2`
+- [x] `ai/*`, `memory/*`, `tools/*`, `voice/*`, `interface/desktop.py`
 
 ## Faz 3 — Yapay zekâ ve hafıza
 

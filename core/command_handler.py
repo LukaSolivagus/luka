@@ -5,6 +5,7 @@ Metni niyete çevirir, doğru modüle yönlendirir.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 
@@ -21,17 +22,23 @@ _INTENTS: list[tuple[str, tuple[str, ...]]] = [
     ("greeting", ("merhaba", "selam", "günaydın", "iyi akşamlar", "hello")),
     ("time", ("saat kaç", "saati söyle", "şu an saat")),
     ("system_info", ("sistem durumu", "sistem bilgisi", "ram", "cpu", "disk", "pil")),
+    ("remember", ("hatırla", "unutma", "kaydet")),
+    ("memory_search", ("hatırlıyor musun", "hafızada", "ne biliyorsun")),
+    ("list_apps", ("çalışan uygulama", "açık uygulama", "ne açık")),
+    ("web_search", ("ara:", "ara ", "internette ara", "google")),
     ("open_app", ("aç", "başlat", "çalıştır")),
     ("close_app", ("kapat", "durdur")),
-    ("web_search", ("ara", "google", "internette")),
-    ("memory_search", ("hatırla", "hatırlıyor musun", "hafızada")),
     ("help", ("yardım", "ne yapabilirsin", "komutlar")),
     ("exit", ("çık", "kapat kendini", "görüşürüz", "hoşça kal")),
 ]
 
+_WAKE = re.compile(r"^\s*(luka|luka,|luka:)\s*", re.IGNORECASE)
+
 
 def detect_intent(text: str) -> Command:
     lowered = text.strip().lower()
+    if _WAKE.match(lowered):
+        lowered = _WAKE.sub("", lowered)
     for intent, keywords in _INTENTS:
         for kw in keywords:
             if kw in lowered:
@@ -46,11 +53,25 @@ def _extract_args(intent: str, lowered: str) -> dict[str, str]:
                 return {"target": lowered[len(prefix):].strip()}
         for sep in (" aç", " kapat"):
             if sep in lowered:
-                return {"target": lowered.replace(sep, "").strip()}
+                target = lowered.replace(sep, "").strip()
+                # "Chrome'u aç" → hedef "chrome", ekleri tools/application_control çözer
+                for case in ("'u", "'yu", "'yı", "'i", "'yi", "'ü", "'yü"):
+                    if target.endswith(case):
+                        target = target[: -len(case)]
+                        break
+                return {"target": target}
     if intent == "web_search":
-        for prefix in ("ara:", "ara ", "internette ara "):
+        for prefix in ("ara:", "ara ", "internette ara ", "google "):
             if lowered.startswith(prefix):
                 return {"query": lowered[len(prefix):].strip()}
+    if intent == "remember":
+        for prefix in ("hatırla ", "hatırla:", "unutma ", "kaydet ", "kaydet:"):
+            if lowered.startswith(prefix):
+                return {"content": lowered[len(prefix):].strip()}
+    if intent == "memory_search":
+        for prefix in ("hatırlıyor musun ", "hafızada ara ", "hafızada "):
+            if lowered.startswith(prefix):
+                return {"query": lowered[len(prefix):].strip(" ?")}
     return {}
 
 
