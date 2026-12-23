@@ -31,3 +31,23 @@
 {"time": "2026-12-23T19:17:00", "actor": "user", "action": "auth.set_user", "tool": "", "target": "guest:guest", "decision": "allow", "ok": true, "detail": "kullanıcı değişti"}
 {"time": "2026-12-23T19:17:00", "actor": "user", "action": "system_control.shutdown", "tool": "system_control", "target": "bilgisayar", "decision": "confirm", "ok": true, "detail": "onay istendi"}
 {"time": "2026-12-23T19:17:00", "actor": "user", "action": "system_control.shutdown", "tool": "system_control", "target": "bilgisayar", "decision": "allow", "ok": true, "detail": "kullanıcı onayladı"}
+{"time": "2026-12-23T19:23:36", "actor": "user", "action": "command.greeting", "tool": "core", "target": "merhaba", "decision": "allow", "ok": true, "detail": "Merhaba efendim, ben Luka. Size nasıl yardımcı olabilirim?"}
+{"time": "2026-12-23T19:23:36", "actor": "user", "action": "command.time", "tool": "core", "target": "saat kaç", "decision": "allow", "ok": true, "detail": "Şu an saat 19:23 efendim."}
+{"time": "2026-12-23T19:23:36", "actor": "user", "action": "command.unknown", "tool": "core", "target": "bana bir hikâye anlat", "decision": "allow", "ok": true, "detail": "Yapay zekâ modülü henüz bağlı değil efendim."}
+{"time": "2026-12-23T19:23:36", "actor": "user", "action": "command.greeting", "tool": "core", "target": "merhaba", "decision": "allow", "ok": true, "detail": "Merhaba efendim, ben Luka. Size nasıl yardımcı olabilirim?"}
+{"time": "2026-12-23T19:23:36", "actor": "user", "action": "command.exit", "tool": "core", "target": "çık", "decision": "allow", "ok": true, "detail": "Görüşmek üzere efendim."}
+{"time": "2026-12-23T19:23:36", "actor": "user", "action": "command.greeting", "tool": "core", "target": "merhaba", "decision": "allow", "ok": true, "detail": "Merhaba efendim, ben Luka. Size nasıl yardımcı olabilirim?"}
+{"time": "2026-12-23T19:23:36", "actor": "user", "action": "command.open_app", "tool": "core", "target": "aç", "decision": "allow", "ok": true, "detail": "Hangi uygulamayı açmamı istersiniz efendim?"}
+{"time": "2026-12-23T19:23:39", "actor": "user", "action": "auth.set_user", "tool": "", "target": "guest:guest", "decision": "allow", "ok": true, "detail": "kullanıcı değişti"}
+{"time": "2026-12-23T19:23:39", "actor": "user", "action": "system_control.shutdown", "tool": "system_control", "target": "bilgisayar", "decision": "confirm", "ok": true, "detail": "onay istendi"}
+{"time": "2026-12-23T19:23:39", "actor": "user", "action": "system_control.shutdown", "tool": "system_control", "target": "bilgisayar", "decision": "allow", "ok": true, "detail": "kullanıcı onayladı"}
+{"time": "2026-12-23T19:23:58", "actor": "user", "action": "command.greeting", "tool": "core", "target": "merhaba", "decision": "allow", "ok": true, "detail": "Merhaba efendim, ben Luka. Size nasıl yardımcı olabilirim?"}
+{"time": "2026-12-23T19:23:58", "actor": "user", "action": "command.time", "tool": "core", "target": "saat kaç", "decision": "allow", "ok": true, "detail": "Şu an saat 19:23 efendim."}
+{"time": "2026-12-23T19:23:58", "actor": "user", "action": "command.unknown", "tool": "core", "target": "bana bir hikâye anlat", "decision": "allow", "ok": true, "detail": "Yapay zekâ modülü henüz bağlı değil efendim."}
+{"time": "2026-12-23T19:23:58", "actor": "user", "action": "command.greeting", "tool": "core", "target": "merhaba", "decision": "allow", "ok": true, "detail": "Merhaba efendim, ben Luka. Size nasıl yardımcı olabilirim?"}
+{"time": "2026-12-23T19:23:58", "actor": "user", "action": "command.exit", "tool": "core", "target": "çık", "decision": "allow", "ok": true, "detail": "Görüşmek üzere efendim."}
+{"time": "2026-12-23T19:23:58", "actor": "user", "action": "command.greeting", "tool": "core", "target": "merhaba", "decision": "allow", "ok": true, "detail": "Merhaba efendim, ben Luka. Size nasıl yardımcı olabilirim?"}
+{"time": "2026-12-23T19:23:58", "actor": "user", "action": "command.open_app", "tool": "core", "target": "aç", "decision": "allow", "ok": true, "detail": "Hangi uygulamayı açmamı istersiniz efendim?"}
+{"time": "2026-12-23T19:24:01", "actor": "user", "action": "auth.set_user", "tool": "", "target": "guest:guest", "decision": "allow", "ok": true, "detail": "kullanıcı değişti"}
+{"time": "2026-12-23T19:24:01", "actor": "user", "action": "system_control.shutdown", "tool": "system_control", "target": "bilgisayar", "decision": "confirm", "ok": true, "detail": "onay istendi"}
+{"time": "2026-12-23T19:24:01", "actor": "user", "action": "system_control.shutdown", "tool": "system_control", "target": "bilgisayar", "decision": "allow", "ok": true, "detail": "kullanıcı onayladı"}

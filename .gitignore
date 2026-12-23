@@ -19,3 +19,8 @@ logs/*.log
 # Editör
 .vscode/
 .idea/
+
+# PyInstaller çıktıları
+dist/
+build/
+*.spec
