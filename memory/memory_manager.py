@@ -24,6 +24,7 @@ class MemoryManager:
         self.updater = MemoryUpdater(self.db)
         self.paused = False          # "hafızayı durdur" → otomatik kayıt kapalı
         self.pending: dict[str, str] | None = None   # onay bekleyen bilgi
+        self.pending_correction: bool = False        # düzeltme bekliyor
 
     # --- konuşma kaydı -------------------------------------------------------
     def log_exchange(self, user_text: str, reply: str, intent: str | None = None) -> None:

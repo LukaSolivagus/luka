@@ -31,6 +31,8 @@ class Assistant:
         self.ai = ai
         self.use_tools = use_tools
         self.pending_app: str | None = None
+        self.pending_search: str | None = None
+        self.pending_system: str | None = None
 
     # --- ana giriş noktası ---------------------------------------------------
     def handle_input(self, text: str, source: str = "text") -> str:
@@ -43,8 +45,30 @@ class Assistant:
 
         self.events.publish("command.received", {"text": text, "source": source})
 
+        # Düzeltme bekliyorsak bu cümleyi doğru bilgi olarak işle
+        if self.memory is not None and getattr(self.memory, "pending_correction", False):
+            self.memory.pending_correction = False
+            extracted = self.memory.consider(text)
+            if extracted is not None:
+                result = self.memory.updater.add_or_update(
+                    extracted.content, kind=extracted.kind,
+                    subject=extracted.subject, source="correction",
+                    confidence=extracted.confidence,
+                )
+                self.events.publish("command.executed", {"intent": "memory_correct", "reply": result.message})
+                if self.memory is not None:
+                    try:
+                        self.memory.log_exchange(text, result.message, "memory_correct")
+                    except Exception:
+                        pass
+                return result.message
+            return "Bu bilgiyi anlayamadım efendim. Örnek: 'Ahmet'in doğum günü 20 Mayıs'."
+
         # Onay bekleyen hafıza bilgisi varsa "evet/hayır" onu çözer
-        confirmation = self._handle_app_confirmation(text) or self._handle_confirmation(text)
+        confirmation = (self._handle_system_confirmation(text)
+                        or self._handle_search_confirmation(text)
+                        or self._handle_app_confirmation(text)
+                        or self._handle_confirmation(text))
         if confirmation is not None:
             self.events.publish("command.executed", {"intent": "memory_confirm", "reply": confirmation})
             if self.memory is not None:
@@ -103,6 +127,14 @@ class Assistant:
             return f"Bugün {datetime.now().strftime('%d.%m.%Y')} efendim."
         if intent == "system_info":
             return self._system_info()
+        if intent == "volume":
+            return self._volume(command.args.get("level", 50))
+        if intent == "lock":
+            return self._system_action("lock")
+        if intent == "sleep":
+            return self._system_action("sleep")
+        if intent == "shutdown":
+            return self._system_action("shutdown")
         if intent == "open_app":
             return self._open_app(command.args.get("target", ""))
         if intent == "close_app":
@@ -143,6 +175,31 @@ class Assistant:
         from tools import system_control
 
         return system_control.info_text()
+
+    def _volume(self, level: int) -> str:
+        if not self.use_tools:
+            return "Ses kontrolü modülü bağlı değil efendim."
+        permissions.require("system_control", "volume")
+        from tools import system_control
+
+        ok, msg = system_control.set_volume(level)
+        return msg if ok else f"Ses ayarlanamadı efendim: {msg}"
+
+    def _system_action(self, action: str) -> str:
+        """Kilitle / uyku / kapat — onay ister (CONFIRM)."""
+        if not self.use_tools:
+            return "Sistem kontrolü modülü bağlı değil efendim."
+        permissions.require("system_control", action)
+        labels = {"lock": "kilitleme", "sleep": "uykuya alma", "shutdown": "kapatma"}
+        if action != "lock":
+            # Onay gerektiren işlem: kullanıcıya sor
+            self.pending_system = action
+            return (f"Bilgisayarı {labels.get(action, action)} işlemini onaylıyor musunuz efendim? "
+                    "Evet derseniz yapacağım.")
+        from tools import system_control
+
+        ok, msg = system_control.lock()
+        return msg if ok else f"Kilitlenemedi efendim: {msg}"
 
     def _open_app(self, target: str) -> str:
         if not target:
@@ -192,7 +249,20 @@ class Assistant:
         permissions.require("application_control", "close")
         from tools import application_control
 
+        # "hesap makinesini" → uygulamanın gerçek adı (calc.exe) üzerinden kapat
+        try:
+            resolved = application_control.resolve(target)
+        except Exception:
+            resolved = target
+        display = target
+        if resolved and resolved.lower() != target.lower():
+            import os as _os
+
+            display = _os.path.splitext(_os.path.basename(resolved))[0]
+
         ok, msg = application_control.close_app(target)
+        if not ok and display != target:
+            ok, msg = application_control.close_app(display)
         if ok:
             return f"{target} kapatıldı efendim."
 
@@ -223,7 +293,11 @@ class Assistant:
         permissions.require("web_search", "search")
         from tools import web_search
 
-        return web_search.search_text(query)
+        result = web_search.search_text(query)
+        if "Aramayı tarayıcıda açmamı ister misiniz" in result:
+            # onay için beklet; "evet" derse tarayıcıda açar
+            self.pending_search = query
+        return result
 
     def _open_url(self, url: str) -> tuple[bool, str]:
         import webbrowser
@@ -250,7 +324,17 @@ class Assistant:
         hits = self.memory.recall(query)
         if not hits:
             return "Hafızamda bununla ilgili bir şey bulamadım efendim."
-        return "Hatırladıklarım:\n" + "\n".join(f"- {h.content}" for h in hits[:5])
+        # yalnızca hafıza kayıtları, tekrarsız
+        lines: list[str] = []
+        for h in hits:
+            if h.kind != "memory":
+                continue
+            text = h.content.strip()
+            if text and text not in lines:
+                lines.append(text)
+        if not lines:
+            return "Hafızamda bununla ilgili bir şey bulamadım efendim."
+        return "Hatırladıklarım:\n" + "\n".join(f"- {t}" for t in lines[:5])
 
     # --- hafıza yönetimi (Faz 4) ---------------------------------------------
     def _handle_confirmation(self, text: str) -> str | None:
@@ -264,6 +348,44 @@ class Assistant:
         if lowered in ("hayır", "hayir", "vazgeç", "vazgec", "istemiyorum", "hayır kaydetme"):
             self.memory.reject_pending()
             return "Peki efendim, kaydetmedim."
+        return None
+
+    def _handle_system_confirmation(self, text: str) -> str | None:
+        """'Bilgisayarı kapatayım mı?' onayını çöz."""
+        if not self.pending_system:
+            return None
+        lowered = (text or "").strip().lower()
+        action = self.pending_system
+        if lowered in ("evet", "evet yap", "onaylıyorum", "tabii", "olur", "evet efendim"):
+            self.pending_system = None
+            from tools import system_control
+
+            fn = getattr(system_control, action, None)
+            if fn is None:
+                return "Bu işlemi yapamıyorum efendim."
+            ok, msg = fn()
+            return msg if ok else f"Yapılamadı efendim: {msg}"
+        if lowered in ("hayır", "hayir", "vazgeç", "vazgec", "istemiyorum", "iptal"):
+            self.pending_system = None
+            return "Peki efendim, iptal ettim."
+        return None
+
+    def _handle_search_confirmation(self, text: str) -> str | None:
+        """'Aramayı tarayıcıda açayım mı?' onayını çöz."""
+        if not self.pending_search:
+            return None
+        lowered = (text or "").strip().lower()
+        if lowered in ("evet", "evet aç", "aç", "tabii", "olur", "evet efendim"):
+            query = self.pending_search
+            self.pending_search = None
+            from tools import web_search
+
+            ok = web_search.open_in_browser(query)
+            return ("Tarayıcıda açtım efendim." if ok
+                    else "Tarayıcıyı açamadım efendim.")
+        if lowered in ("hayır", "hayir", "vazgeç", "vazgec", "istemiyorum"):
+            self.pending_search = None
+            return "Peki efendim."
         return None
 
     def _handle_app_confirmation(self, text: str) -> str | None:
@@ -287,10 +409,15 @@ class Assistant:
         rows = self.memory.all(limit=20)
         if not rows:
             return "Hafızamda henüz bir bilgi yok efendim."
-        lines = []
+        lines: list[str] = []
+        seen: set[str] = set()
         for r in rows:
+            content = (r.get("content") or "").strip()
+            if not content or content.lower() in seen:
+                continue
+            seen.add(content.lower())
             label = self.memory.kind_label(r.get("kind", "info"))
-            lines.append(f"- ({label}) {r['content']}")
+            lines.append(f"- ({label}) {content}")
         return "Hafızamda şunlar var efendim:\n" + "\n".join(lines)
 
     def _memory_show_subject(self, subject: str) -> str:
@@ -330,6 +457,19 @@ class Assistant:
     def _memory_correct(self, query: str) -> str:
         if self.memory is None:
             return "Hafıza modülü henüz bağlı değil efendim."
+        # "şu bilgiyi düzelt: Ahmet'in doğum günü 20 Mayıs" → doğrudan güncelle
+        if query:
+            extracted = self.memory.consider(query) or None
+            if extracted is not None:
+                result = self.memory.updater.add_or_update(
+                    extracted.content, kind=extracted.kind,
+                    subject=extracted.subject, source="correction",
+                    confidence=extracted.confidence,
+                )
+                return result.message
+            return ("Doğru bilgiyi anlayamadım efendim. Örnek: "
+                    "'Ahmet'in doğum günü 20 Mayıs' gibi yazın.")
+        self.memory.pending_correction = True
         return ("Hangi bilgiyi düzeltmemi istediğinizi ve doğrusunu yazar mısınız efendim? "
                 "Örnek: 'Ahmet'in doğum günü 20 Mayıs' deyin, ben güncelleyeyim.")
 
@@ -368,12 +508,16 @@ class Assistant:
 
     def _help(self) -> str:
         return (
-            "Elbette efendim. Şunları yapabilirim: "
-            "saat kaç, tarih ne, sistem durumu, "
-            "bir uygulamayı aç ya da kapat (örnek: Chrome'u aç), "
-            "internette ara (örnek: ara: hava durumu), "
-            "bir şeyi hatırlamamı isteyin (örnek: hatırla süt al), "
-            "hatırladıklarımı sorun (örnek: hatırlıyor musun süt), "
-            "çalışan uygulamaları sayayım, "
-            "ayrıca normal sohbet edebilirim. Çıkmak için çık yazın efendim."
+            "Elbette efendim. Şunları yapabilirim:\n"
+            "• saat kaç, tarih ne\n"
+            "• sistem durumu (CPU, RAM, disk, pil)\n"
+            "• bir uygulamayı aç ya da kapat (örnek: Chrome'u aç, hesap makinesini kapat)\n"
+            "• yanlış yazılan adı düzeltirim (örnek: gople aç → google chrome mu demek istediniz?)\n"
+            "• internette ara (örnek: ara: hava durumu)\n"
+            "• ses seviyesini ayarla (örnek: ses seviyesini 50 yap)\n"
+            "• bilgisayarı kilitle, uykuya al, kapat (onayınızla)\n"
+            "• hatırla <not>, hatırlıyor musun <konu>, hakkımda ne biliyorsun\n"
+            "• hafızayı durdur / hafızayı aç, bilgiyi sil, düzelt\n"
+            "• normal sohbet edebilirim\n"
+            "Çıkmak için çık yazın efendim."
         )

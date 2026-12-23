@@ -233,20 +233,49 @@ def _uwp_app_id(name: str) -> str | None:
     return None
 
 
+# Windows Mağaza uygulamaları farklı süreç adıyla çalışır:
+# hesap makinesi → CalculatorApp.exe, fotoğraflar → PhotosApp.exe ...
+UWP_PROCESS: dict[str, str] = {
+    "calc": "CalculatorApp.exe",
+    "calculatorapp": "CalculatorApp.exe",
+    "hesap makinesi": "CalculatorApp.exe",
+    "notepad": "notepad.exe",
+    "photos": "PhotosApp.exe",
+    "fotoğraflar": "PhotosApp.exe",
+    "camera": "WindowsCamera.exe",
+    "kamera": "WindowsCamera.exe",
+    "clock": "ClockApp.exe",
+    "saat": "ClockApp.exe",
+    "store": "WinStore.App.exe",
+    "mağaza": "WinStore.App.exe",
+    "edge": "msedge.exe",
+    "chrome": "chrome.exe",
+}
+
+
 def close_app(name: str) -> tuple[bool, str]:
     target = Path(resolve(name)).stem
-    try:
-        result = subprocess.run(
-            ["taskkill", "/IM", f"{target}.exe", "/F"],
-            capture_output=True,
-            text=True,
-            timeout=10,
-        )
-    except Exception as exc:
-        return False, f"'{name}' kapatılamadı: {exc}"
-    if result.returncode == 0:
-        return True, f"{name} kapatıldı."
-    return False, f"'{name}' çalışmıyor olabilir."
+    candidates = [f"{target}.exe"]
+    alt = UWP_PROCESS.get((name or "").strip().lower()) or UWP_PROCESS.get(target.lower())
+    if alt and alt not in candidates:
+        candidates.append(alt)
+
+    last = ""
+    for exe in candidates:
+        try:
+            result = subprocess.run(
+                ["taskkill", "/IM", exe, "/F"],
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+        except Exception as exc:
+            last = f"'{name}' kapatılamadı: {exc}"
+            continue
+        if result.returncode == 0:
+            return True, f"{name} kapatıldı."
+        last = f"'{name}' çalışmıyor olabilir."
+    return False, last
 
 
 def list_running(limit: int = 20) -> list[str]:

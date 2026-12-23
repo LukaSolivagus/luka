@@ -91,13 +91,25 @@ class MemorySearch:
         hits: list[Hit] = []
 
         rows = self.db.find_memories(term, limit=limit * 3)
+        seen: set[int] = set()
         for row in rows:
+            seen.add(row["id"])
             hits.append(self._hit_from_row(row, self._score(row["content"], words)))
 
-        for row in self.db.recent_messages(limit=200):
-            if term in (row["content"] or "").lower():
-                hits.append(Hit("message", row["content"],
-                                self._score(row["content"], words) * 0.8, row["created_at"]))
+        # kelime köküne göre de ara: "süt" → "süt almam lazım"
+        for row in self.db.all_memories(limit=500):
+            if row["id"] in seen:
+                continue
+            content = (row["content"] or "").lower()
+            if any(w and w in content for w in words):
+                hits.append(self._hit_from_row(row, self._score(content, words)))
+
+        # konuşma kayıtları: hafızada yoksa yine de bulunsun (düşük puanla)
+        if not hits:
+            for row in self.db.recent_messages(limit=200):
+                if term in (row["content"] or "").lower():
+                    hits.append(Hit("message", row["content"],
+                                    self._score(row["content"], words) * 0.8, row["created_at"]))
 
         hits.sort(key=lambda h: h.score, reverse=True)
         return hits[:limit]

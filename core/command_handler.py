@@ -26,6 +26,11 @@ _INTENTS: list[tuple[str, tuple[str, ...]]] = [
     ("time", ("saat kaç", "saati söyle", "şu an saat", "saat")),
     ("date", ("tarih ne", "bugün ayın kaçı", "bugün günlerden ne", "tarih")),
     ("system_info", ("sistem durumu", "sistem bilgisi", "ram", "cpu", "disk", "pil")),
+    # Sistem eylemleri (izin kapısı: CONFIRM)
+    ("volume", ("ses seviyesi", "sesi aç", "sesi kıs", "ses yükselt", "sesi kapat", "ses ")),
+    ("lock", ("bilgisayarı kilitle", "ekranı kilitle", "kilitle")),
+    ("sleep", ("uykuya al", "bilgisayarı uyut", "uyut")),
+    ("shutdown", ("bilgisayarı kapat", "bilgisayarı yeniden başlat", "yeniden başlat")),
     # Hafıza yönetimi (Faz 4) — "hatırla"dan ÖNCE: soru cümleleri kayıt sayılmasın
     ("memory_list", ("hakkımda ne biliyorsun", "neler biliyorsun", "hafızanda neler var",
                      "hafızayı göster", "hatırladıklarını göster", "hafıza listesi")),
@@ -40,7 +45,9 @@ _INTENTS: list[tuple[str, tuple[str, ...]]] = [
                       "hafızayı duraklat")),
     ("memory_resume", ("hafızayı aç", "hafızayı devam ettir", "hafızayı sürdür")),
     ("list_apps", ("çalışan uygulama", "açık uygulama", "ne açık")),
-    ("web_search", ("ara:", "ara ", "internette ara", "google")),
+    # "google'da ara", "google'da hava durumu ara" → arama; "google'u aç" → uygulama
+    ("web_search", ("ara:", "internette ara", "google'da ara", "google'da", "web'de ara",
+                    "ara ", " ara")),
     # "aç"/"kapat" yalnızca cümle sonunda hedef fiili olarak sayılır;
     # "kaç?", "açık", "açıklama" gibi kelimeleri yakalamasın.
     ("open_app", (" aç", " aç.", " aç?", "aç ", "başlat", "çalıştır")),
@@ -97,6 +104,19 @@ def _extract_args(intent: str, lowered: str) -> dict[str, str]:
                         break
                 return {"target": target}
     if intent == "web_search":
+        # "google'da ara: hava durumu" → baştaki kalıpları at
+        cleaned = lowered
+        for junk in ("google'da ara:", "google'da ara", "google'da", "google'de",
+                     "internette ara", "web'de ara", "ara:"):
+            cleaned = cleaned.replace(junk, "")
+        cleaned = cleaned.strip()
+        # sondaki "ara" fiilini de at ("hava durumu ara" → "hava durumu")
+        if cleaned.endswith(" ara"):
+            cleaned = cleaned[: -len(" ara")].strip()
+        elif cleaned.startswith("ara "):
+            cleaned = cleaned[len("ara "):].strip()
+        if cleaned and cleaned not in ("ara",):
+            return {"query": cleaned.strip(" :")}
         for prefix in ("ara:", "ara ", "internette ara ", "google "):
             if lowered.startswith(prefix):
                 return {"query": lowered[len(prefix):].strip()}
@@ -108,6 +128,17 @@ def _extract_args(intent: str, lowered: str) -> dict[str, str]:
         # "Google'da hava durumu ara" → hava durumu
         cleaned = lowered.replace("google'da", "").replace("google'de", "").replace("ara", "").strip()
         return {"query": cleaned}
+    if intent == "volume":
+        import re as _re
+        m = _re.search(r"(\d{1,3})", lowered)
+        level = int(m.group(1)) if m else 0
+        if "kapat" in lowered:
+            level = 0
+        elif "kıs" in lowered:
+            level = 25
+        elif "aç" in lowered or "yükselt" in lowered:
+            level = 100
+        return {"level": level}
     if intent == "remember":
         for prefix in ("hatırla ", "hatırla:", "unutma ", "kaydet ", "kaydet:"):
             if lowered.startswith(prefix):

@@ -12,7 +12,10 @@ import re
 
 # Whisper'ın Türkçe'de sık karıştırdığı kelimeler
 _FIXES: list[tuple[str, str]] = [
-    (r"\bluka'?y?[ıi]?\s*kapat\b", "luka'yı kapat"),
+    # "luka kapat" / "luka kapat kendini" → çıkış niyeti
+    (r"\bluka'?y?[ıi]?\s*kapat(\s+kendini)?\b", "luka'yı kapat"),
+    # Whisper'ın "kaç"ı "kac" yazması
+    (r"\bsaat\s*kac\b", "saat kaç"),
     (r"\bluka'?ya\s*kadar\b", "luka"),
     (r"\bluka\b", "luka"),
     (r"\bhesap\s*mak[ıi]n[a-zçğıöşü]*\b", "hesap makinesi"),
@@ -45,4 +48,11 @@ def is_command_like(text: str) -> bool:
     t = (text or "").lower()
     cues = ("aç", "kapat", "saat", "tarih", "ara", "hatırla", "sistem", "hesap",
             "yardım", "çık", "oturum", "merhaba", "selam")
-    return any(c in t for c in cues)
+    # kelime sınırına bak: "açıklama" içindeki "aç" komut sayılmasın
+    words = set(re.findall(r"\w+", t))
+    for cue in cues:
+        if cue in words or cue in t.split():
+            return True
+        if any(w.startswith(cue) and len(cue) > 3 for w in words):
+            return True
+    return False

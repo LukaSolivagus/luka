@@ -35,10 +35,15 @@ KULLANIM
   saat kaç / tarih ne           Saat ve tarih
   sistem durumu                 CPU, RAM, disk, pil
   Chrome'u aç / kapat           Uygulama aç/kapat
-  hesap makinesini aç           Uygulama aç
-  Google'da ara: hava durumu    İnternette ara
+  hesap makinesini aç           Uygulama aç (Mağaza uygulamaları dahil)
+  gople aç                      Yanlış yazımda öneri: "google chrome mu demek istediniz?"
+  ara: hava durumu              İnternette ara
+  ses seviyesini 50 yap         Ses seviyesi
+  bilgisayarı kilitle           Ekranı kilitle
   hatırla <not>                 Hafızaya kaydet
   hatırlıyor musun <konu>       Hafızadan ara
+  hakkımda ne biliyorsun        Hafızadaki her şey
+  hafızayı durdur / hafızayı aç Hafıza kaydını aç/kapat
   yardım / çık                  Yardım, çıkış
 
 AYARLAR (.env)

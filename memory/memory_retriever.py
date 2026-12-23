@@ -28,11 +28,30 @@ class MemoryRetriever:
         return "Hafızamdaki ilgili bilgiler:\n" + "\n".join(lines)
 
     def answer_direct(self, query: str) -> str | None:
-        """Soru doğrudan bir hafıza kaydıyla yanıtlanabiliyorsa cevabı döndür."""
-        hits = self.retrieve(query, limit=3)
-        if not hits:
+        """Soru doğrudan bir hafıza kaydıyla yanıtlanabiliyorsa cevabı döndür.
+
+        Sadece GERÇEKTEN ilgiliyse: soru kelimelerinin çoğu kayıtta geçmeli.
+        ("Türkiye'nin başkenti neresi?" gibi sorular hafızaya bağlanmamalı.)
+        """
+        from memory.memory_search import _stem
+
+        q_words = {_stem(w) for w in (query or "").split() if len(w) > 3}
+        if not q_words:
             return None
-        top = hits[0]
-        if top.score >= 0.45:
-            return f"{top.content} efendim."
+        for hit in self.retrieve(query, limit=3):
+            if hit.kind != "memory" or hit.score < 0.45:
+                continue
+            content_words = {_stem(w) for w in hit.content.split() if len(w) > 3}
+            overlap = len(q_words & content_words) / len(q_words)
+
+            # Soruda geçen isim (büyük harfle başlayan kelime) kayıtta yoksa
+            # bu kayıt cevap olamaz: "Ayşe" sorulunca "Mehmet" kaydı dönmesin.
+            q_names = {_stem(w) for w in (query or "").split()
+                       if w[:1].isupper() and len(w) > 2}
+            content_names = {_stem(w) for w in hit.content.split()
+                             if w[:1].isupper() and len(w) > 2}
+            if q_names and not (q_names & content_names):
+                continue
+            if overlap >= 0.5:
+                return f"{hit.content} efendim."
         return None

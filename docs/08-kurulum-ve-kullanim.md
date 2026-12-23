@@ -175,3 +175,23 @@ Luka: google chrome açılıyor efendim.
 * Şifre, kart numarası, TC, API anahtarı gibi hassas bilgiler otomatik kaydedilmez.
 * Anlamsal arama yerel çalışır (ek model indirmez) — internet gerekmez.
 * Hafıza, yapay zekâ cevabından önce bağlam olarak verilir (`memory_retriever.context_text`).
+
+## Tam deneme turu (QA) — bulunan ve düzeltilenler
+
+| Sorun | Düzeltme |
+|---|---|
+| `hatırlıyor musun süt` → konuşma kayıtları da listeleniyordu | Arama sonucu yalnız hafıza kayıtları; mesajlar yalnız hiç sonuç yoksa |
+| Hafıza listesinde aynı bilgi iki kez | Listede tekrarlar ayıklanır |
+| `google'da ara: hava durumu` → sorgu `": hava durumu"` | Sorgu temizlenir; sonda/başta "ara" atılır |
+| `ara: python nedir` → "Sonuç bulamadım" | DuckDuckGo boş dönünce Bing + Google HTML yedeği, ilgililik sıralaması |
+| Sonuç yoksa çıkmaz sokak | "Aramayı tarayıcıda açmamı ister misiniz?" onayı → tarayıcıda açar |
+| `hesap makinesini kapat` → kapatamıyordu | Mağaza uygulamaları için süreç adı eşlemesi (CalculatorApp.exe vb.) |
+| `bilgisayarı kilitle` → AI'ya gidiyordu, uydurma cevap | `lock`/`sleep`/`shutdown`/`volume` niyetleri eklendi, CONFIRM onayı |
+| `ses seviyesini 50 yap` → çalışmıyordu | PowerShell ses tuşu simülasyonu ile çalışır hâle geldi |
+| `şu bilgiyi düzelt` → sadece soru soruyordu | Bekleyen düzeltme: sonraki cümle doğru bilgi olarak güncellenir |
+| `Ayşe'nin doğum günü` → "Ayşe'in" | Türkçe ünlü uyumuna göre iyelik eki |
+| `Ayşe doğum günü ne zaman` → "Mehmet'in…" cevabı | Doğrudan cevapta isim eşleşmesi şartı |
+| `Türkiye'nin başkenti neresi?` → hafıza cevabı | Doğrudan cevap için kelime örtüşmesi ≥ 0.5 |
+| `luka saat kac` → tanınmıyordu | Normalleştirici `kac → kaç` |
+| `bu açıklamayı beğendim` → komut sayılıyordu | `is_command_like` kelime sınırına bakar |
+| `yardım` eski özellikleri sayıyordu | Yardım metni güncellendi (ses, sistem eylemleri, hafıza) |
