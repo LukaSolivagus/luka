@@ -170,3 +170,34 @@ def test_dosya_servisi_arama():
     fs = FilesService()
     assert fs.test()[0] is True
     assert isinstance(fs.find("*.py", limit=3), list)
+
+
+# --- bulut depolama ---------------------------------------------------------
+def test_bulut_durumu_baglantiyi_gosterir():
+    from integrations.cloud_storage import CloudStorage
+
+    cloud = CloudStorage()
+    text = cloud.status()
+    assert "Google Drive" in text and "Dropbox" in text and "OneDrive" in text
+
+
+def test_bulut_anahtari_kasaya_yazilir(tmp_path):
+    from integrations.cloud_storage import CloudStorage
+
+    cloud = CloudStorage()
+    ok, msg = cloud.set_key("dropbox", "tok-123")
+    assert ok and "DROPBOX_KEY" in msg
+    ok2, msg2 = cloud.set_key("bilinmeyen", "x")
+    assert ok2 is False and "dropbox" in msg2.lower()
+    from security.secret_store import secrets
+
+    secrets.delete("DROPBOX_KEY")
+
+
+def test_bulut_baglanmadan_listeleme_mesaj_dondurur():
+    from integrations.cloud_storage import CloudStorage
+
+    cloud = CloudStorage()
+    result = cloud.listele()
+    assert result.ok is False
+    assert "bulut servisi yok" in result.message.lower()

@@ -51,3 +51,18 @@
 {"time": "2026-12-23T19:24:01", "actor": "user", "action": "auth.set_user", "tool": "", "target": "guest:guest", "decision": "allow", "ok": true, "detail": "kullanıcı değişti"}
 {"time": "2026-12-23T19:24:01", "actor": "user", "action": "system_control.shutdown", "tool": "system_control", "target": "bilgisayar", "decision": "confirm", "ok": true, "detail": "onay istendi"}
 {"time": "2026-12-23T19:24:01", "actor": "user", "action": "system_control.shutdown", "tool": "system_control", "target": "bilgisayar", "decision": "allow", "ok": true, "detail": "kullanıcı onayladı"}
+{"time": "2026-12-23T19:26:10", "actor": "user", "action": "command.cloud_status", "tool": "core", "target": "bulut depolama durumu", "decision": "allow", "ok": true, "detail": "Bulut depolama durumu:\n• Google Drive: bağlı değil\n• Dropbox: bağlı değil\n• OneDrive: bağlı değil"}
+{"time": "2026-12-23T19:26:10", "actor": "user", "action": "command.cloud_list", "tool": "core", "target": "buluttaki dosyalar", "decision": "allow", "ok": true, "detail": "Bağlı bir bulut servisi yok efendim. Anahtar tanımlamak için: LUKA 'bulut anahtarı ekle'"}
+{"time": "2026-12-23T19:26:19", "actor": "user", "action": "auth.set_user", "tool": "", "target": "guest:guest", "decision": "allow", "ok": true, "detail": "kullanıcı değişti"}
+{"time": "2026-12-23T19:26:19", "actor": "user", "action": "system_control.shutdown", "tool": "system_control", "target": "bilgisayar", "decision": "confirm", "ok": true, "detail": "onay istendi"}
+{"time": "2026-12-23T19:26:19", "actor": "user", "action": "system_control.shutdown", "tool": "system_control", "target": "bilgisayar", "decision": "allow", "ok": true, "detail": "kullanıcı onayladı"}
+{"time": "2026-12-23T19:26:29", "actor": "user", "action": "command.greeting", "tool": "core", "target": "merhaba", "decision": "allow", "ok": true, "detail": "Merhaba efendim, ben Luka. Size nasıl yardımcı olabilirim?"}
+{"time": "2026-12-23T19:26:29", "actor": "user", "action": "command.time", "tool": "core", "target": "saat kaç", "decision": "allow", "ok": true, "detail": "Şu an saat 19:26 efendim."}
+{"time": "2026-12-23T19:26:29", "actor": "user", "action": "command.unknown", "tool": "core", "target": "bana bir hikâye anlat", "decision": "allow", "ok": true, "detail": "Yapay zekâ modülü henüz bağlı değil efendim."}
+{"time": "2026-12-23T19:26:29", "actor": "user", "action": "command.greeting", "tool": "core", "target": "merhaba", "decision": "allow", "ok": true, "detail": "Merhaba efendim, ben Luka. Size nasıl yardımcı olabilirim?"}
+{"time": "2026-12-23T19:26:29", "actor": "user", "action": "command.exit", "tool": "core", "target": "çık", "decision": "allow", "ok": true, "detail": "Görüşmek üzere efendim."}
+{"time": "2026-12-23T19:26:29", "actor": "user", "action": "command.greeting", "tool": "core", "target": "merhaba", "decision": "allow", "ok": true, "detail": "Merhaba efendim, ben Luka. Size nasıl yardımcı olabilirim?"}
+{"time": "2026-12-23T19:26:29", "actor": "user", "action": "command.open_app", "tool": "core", "target": "aç", "decision": "allow", "ok": true, "detail": "Hangi uygulamayı açmamı istersiniz efendim?"}
+{"time": "2026-12-23T19:26:33", "actor": "user", "action": "auth.set_user", "tool": "", "target": "guest:guest", "decision": "allow", "ok": true, "detail": "kullanıcı değişti"}
+{"time": "2026-12-23T19:26:33", "actor": "user", "action": "system_control.shutdown", "tool": "system_control", "target": "bilgisayar", "decision": "confirm", "ok": true, "detail": "onay istendi"}
+{"time": "2026-12-23T19:26:33", "actor": "user", "action": "system_control.shutdown", "tool": "system_control", "target": "bilgisayar", "decision": "allow", "ok": true, "detail": "kullanıcı onayladı"}

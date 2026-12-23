@@ -64,3 +64,21 @@ LUKA, docs klasörünü aç, dosyaları incele ve özetle
 | Sürüm | `python app_packaging/setup.py version` → `Luka 1.0.0` |
 
 Yedekleme/kurtarma: `security/backup.py` + arayüzdeki **Hafıza → Yedekle** düğmesi.
+
+
+## Bulut depolama nasıl bağlanır?
+
+`integrations/cloud_storage.py` — Google Drive, Dropbox ve OneDrive için gerçek bağlantı katmanı.
+
+1. Sağlayıcıdan bir erişim jetonu (token) alın (Drive: OAuth 2.0 access token, Dropbox: app access token, OneDrive: Microsoft Graph token).
+2. Jetonu şifreli kasaya ekleyin:
+   ```
+   bulut anahtarı ekle google <jeton>
+   bulut anahtarı ekle dropbox <jeton>
+   bulut anahtarı ekle onedrive <jeton>
+   ```
+3. Kontrol: `bulut depolama durumu` → hangi servis bağlı.
+4. Kullanım: `buluttaki dosyalar` (listeleme), yükleme/indirme `cloud.yukle(...)`, `cloud.indir(...)` (yükleme onay ister — `cloud_storage.upload` = CONFIRM).
+
+Jetonlar `.env` yerine DPAPI ile şifrelenmiş `data/secrets.dat` içinde tutulur.
+Bağlı servis yoksa komutlar "Bağlı bir bulut servisi yok efendim" der; yerel dosya servisi çalışmayı sürdürür.

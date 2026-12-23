@@ -38,6 +38,9 @@ PERMISSIONS: dict[tuple[str, str], Level] = {
     ("integration", "read"): Level.ALLOW,
     ("integration", "write"): Level.CONFIRM,
     ("integration", "send"): Level.CONFIRM,
+    ("cloud_storage", "read"): Level.ALLOW,
+    ("cloud_storage", "upload"): Level.CONFIRM,
+    ("cloud_storage", "download"): Level.ALLOW,
     # Faz 5 — güvenlik
     ("security", "backup"): Level.ALLOW,
     ("security", "restore"): Level.CONFIRM,

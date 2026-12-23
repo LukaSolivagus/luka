@@ -187,6 +187,12 @@ class Assistant:
             return self._calendar_add(command.raw)
         if intent == "mail_draft":
             return self._mail_draft(command.raw)
+        if intent == "cloud_status":
+            return self._cloud_status()
+        if intent == "cloud_list":
+            return self._cloud_list()
+        if intent == "cloud_key":
+            return self._cloud_key(command.raw)
         if intent == "backup":
             return self._backup()
         if intent == "backup_list":
@@ -792,6 +798,30 @@ class Assistant:
         cleaned = text.replace("taslak hazırla", "").replace("mail taslağı", "").replace("e-posta taslağı", "")
         return ("Taslak için: 'taslak hazırla ahmet@example.com konu: toplantı' — "
                 "şu an: " + cleaned.strip())
+
+    # --- Faz 5: bulut depolama ------------------------------------------------
+    def _cloud_status(self) -> str:
+        from integrations.cloud_storage import cloud
+
+        return cloud.status()
+
+    def _cloud_list(self) -> str:
+        from integrations.cloud_storage import cloud
+
+        result = cloud.listele()
+        if not result.ok:
+            return result.message
+        return result.message
+
+    def _cloud_key(self, text: str) -> str:
+        from integrations.cloud_storage import cloud
+
+        parts = (text or "").replace("bulut anahtarı ekle", "").split()
+        if len(parts) < 2:
+            return ("Anahtarı şöyle ekleyebilirsiniz efendim: "
+                    "'bulut anahtarı ekle google <jeton>' — sağlayıcılar: google, dropbox, onedrive")
+        ok, msg = cloud.set_key(parts[0], parts[1])
+        return msg if ok else msg
 
     # --- Faz 5: güvenlik -----------------------------------------------------
     def _backup(self) -> str:
