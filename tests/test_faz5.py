@@ -201,3 +201,34 @@ def test_bulut_baglanmadan_listeleme_mesaj_dondurur():
     result = cloud.listele()
     assert result.ok is False
     assert "bulut servisi yok" in result.message.lower()
+
+
+# --- belge okuma ------------------------------------------------------------
+def test_docx_okunur(tmp_path, monkeypatch):
+    monkeypatch.setenv("LUKA_ALLOWED_ROOTS", str(tmp_path))
+    import docx  # type: ignore
+
+    doc = docx.Document()
+    doc.add_paragraph("Luka raporu")
+    target = tmp_path / "rapor.docx"
+    doc.save(str(target))
+    from tools.document_reader import read_any
+
+    ok, text = read_any(str(target))
+    assert ok and "Luka raporu" in text
+
+
+def test_xlsx_okunur(tmp_path, monkeypatch):
+    monkeypatch.setenv("LUKA_ALLOWED_ROOTS", str(tmp_path))
+    import openpyxl  # type: ignore
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws["A1"] = "Satış"
+    ws["B1"] = 100
+    target = tmp_path / "tablo.xlsx"
+    wb.save(str(target))
+    from tools.document_reader import read_any
+
+    ok, text = read_any(str(target))
+    assert ok and "Satış" in text and "100" in text

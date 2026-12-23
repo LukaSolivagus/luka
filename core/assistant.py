@@ -614,6 +614,12 @@ class Assistant:
                     if p.is_file():
                         candidate = p
                         break
+        # belge uzantıları için belge okuyucu
+        if candidate.suffix.lower() in (".docx", ".xlsx", ".xlsm", ".pdf"):
+            from tools.document_reader import read_any
+
+            ok, text = read_any(str(candidate), max_chars=1500)
+            return text if ok else text
         result = file_manager.read_text(str(candidate))
         return result.message if result.ok else result.message
 

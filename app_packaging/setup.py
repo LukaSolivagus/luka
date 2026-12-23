@@ -46,8 +46,14 @@ def build() -> int:
 
 def installer() -> int:
     """Inno Setup ile kurulum dosyası üret (varsa)."""
-    iss = ROOT / "packaging" / "luka.iss"
+    iss = ROOT / "app_packaging" / "luka.iss"
     iscc = shutil.which("iscc")
+    if not iscc:
+        # Inno Setup kullanıcı klasörüne kurulmuş olabilir
+        candidate = (Path.home() / "AppData" / "Local" / "Programs"
+                     / "Inno Setup 6" / "ISCC.exe")
+        if candidate.exists():
+            iscc = str(candidate)
     if not iscc:
         print("Inno Setup (iscc) bulunamadı. https://jrsoftware.org/isdl.php adresinden kurabilirsiniz.")
         return 1
