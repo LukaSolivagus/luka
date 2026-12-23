@@ -26,7 +26,12 @@ CREATE TABLE IF NOT EXISTS memories (
     key       TEXT,
     content   TEXT NOT NULL,
     tags      TEXT DEFAULT '',
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    kind      TEXT DEFAULT 'info',
+    subject   TEXT DEFAULT '',
+    source    TEXT DEFAULT 'user',
+    confidence REAL DEFAULT 1.0,
+    updated_at TEXT DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS preferences (
@@ -39,6 +44,15 @@ CREATE INDEX IF NOT EXISTS idx_messages_created ON messages(created_at);
 CREATE INDEX IF NOT EXISTS idx_memories_created ON memories(created_at);
 """
 
+# Eski veritabanlarını yeni sütunlarla uyumlu hale getiren eklemeler
+MIGRATIONS: list[tuple[str, str]] = [
+    ("memories", "kind TEXT DEFAULT 'info'"),
+    ("memories", "subject TEXT DEFAULT ''"),
+    ("memories", "source TEXT DEFAULT 'user'"),
+    ("memories", "confidence REAL DEFAULT 1.0"),
+    ("memories", "updated_at TEXT DEFAULT ''"),
+]
+
 
 class Database:
     def __init__(self, path: Path | str | None = None) -> None:
@@ -48,7 +62,19 @@ class Database:
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA journal_mode=WAL")
         self._conn.executescript(SCHEMA)
+        self._migrate()
         self._conn.commit()
+
+    def _migrate(self) -> None:
+        """Eski tablolara yeni sütunları ekle (varsa dokunma)."""
+        for table, column_def in MIGRATIONS:
+            name = column_def.split()[0]
+            cols = {r["name"] for r in self._conn.execute(f"PRAGMA table_info({table})")}
+            if name not in cols:
+                try:
+                    self._conn.execute(f"ALTER TABLE {table} ADD COLUMN {column_def}")
+                except Exception:
+                    pass
 
     # --- genel ---------------------------------------------------------------
     def execute(self, sql: str, params: tuple[Any, ...] = ()) -> sqlite3.Cursor:
@@ -77,12 +103,59 @@ class Database:
         return list(reversed(rows))
 
     # --- anılar --------------------------------------------------------------
-    def add_memory(self, content: str, key: str | None = None, tags: str = "") -> int:
+    def add_memory(
+        self,
+        content: str,
+        key: str | None = None,
+        tags: str = "",
+        kind: str = "info",
+        subject: str = "",
+        source: str = "user",
+        confidence: float = 1.0,
+    ) -> int:
+        now = datetime.now().isoformat(timespec="seconds")
         cur = self.execute(
-            "INSERT INTO memories(key, content, tags, created_at) VALUES (?,?,?,?)",
-            (key, content, tags, datetime.now().isoformat(timespec="seconds")),
+            "INSERT INTO memories(key, content, tags, created_at, kind, subject, source, confidence, updated_at) "
+            "VALUES (?,?,?,?,?,?,?,?,?)",
+            (key, content, tags, now, kind, subject, source, confidence, now),
         )
         return int(cur.lastrowid)
+
+    def get_memory(self, memory_id: int) -> sqlite3.Row | None:
+        rows = self.query("SELECT * FROM memories WHERE id=?", (memory_id,))
+        return rows[0] if rows else None
+
+    def update_memory(self, memory_id: int, content: str | None = None, kind: str | None = None,
+                      subject: str | None = None) -> bool:
+        row = self.get_memory(memory_id)
+        if row is None:
+            return False
+        self.execute(
+            "UPDATE memories SET content=?, kind=?, subject=?, updated_at=? WHERE id=?",
+            (
+                content if content is not None else row["content"],
+                kind if kind is not None else row["kind"],
+                subject if subject is not None else row["subject"],
+                datetime.now().isoformat(timespec="seconds"),
+                memory_id,
+            ),
+        )
+        return True
+
+    def delete_memory(self, memory_id: int) -> bool:
+        cur = self.execute("DELETE FROM memories WHERE id=?", (memory_id,))
+        return cur.rowcount > 0
+
+    def find_memories_by_subject(self, subject: str, limit: int = 10) -> list[sqlite3.Row]:
+        return self.query(
+            "SELECT * FROM memories WHERE lower(subject)=? ORDER BY id DESC LIMIT ?",
+            (subject.lower(), limit),
+        )
+
+    def memories_by_kind(self, kind: str, limit: int = 20) -> list[sqlite3.Row]:
+        return self.query(
+            "SELECT * FROM memories WHERE kind=? ORDER BY id DESC LIMIT ?", (kind, limit)
+        )
 
     def find_memories(self, term: str, limit: int = 10) -> list[sqlite3.Row]:
         like = f"%{term}%"

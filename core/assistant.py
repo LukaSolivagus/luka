@@ -30,6 +30,7 @@ class Assistant:
         self.memory = memory
         self.ai = ai
         self.use_tools = use_tools
+        self.pending_app: str | None = None
 
     # --- ana giriş noktası ---------------------------------------------------
     def handle_input(self, text: str, source: str = "text") -> str:
@@ -41,6 +42,18 @@ class Assistant:
             session.touch()
 
         self.events.publish("command.received", {"text": text, "source": source})
+
+        # Onay bekleyen hafıza bilgisi varsa "evet/hayır" onu çözer
+        confirmation = self._handle_app_confirmation(text) or self._handle_confirmation(text)
+        if confirmation is not None:
+            self.events.publish("command.executed", {"intent": "memory_confirm", "reply": confirmation})
+            if self.memory is not None:
+                try:
+                    self.memory.log_exchange(text, confirmation, "memory_confirm")
+                except Exception:
+                    pass
+            return confirmation
+
         command = self.handler.handle(text, source=source)
         try:
             reply = self._dispatch(command)
@@ -52,6 +65,25 @@ class Assistant:
             self.events.publish("error", {"error": str(exc), "intent": command.intent})
 
         self.events.publish("command.executed", {"intent": command.intent, "reply": reply})
+
+        # Faz 4: konuşmadan hatırlanabilir bilgi çıkar (onay ister)
+        if command.intent in ("unknown", "greeting") and self.memory is not None:
+            try:
+                extracted = self.memory.consider(text)
+                if extracted is not None:
+                    self.memory.pending = {
+                        "content": extracted.content,
+                        "kind": extracted.kind,
+                        "subject": extracted.subject,
+                        "confidence": extracted.confidence,
+                    }
+                    reply = (
+                        f"{reply}\n\nBu bilgiyi hafızama kaydetmemi ister misiniz efendim? "
+                        f"({extracted.content})"
+                    )
+            except Exception:
+                pass
+
         if self.memory is not None:
             try:
                 self.memory.log_exchange(text, reply, command.intent)
@@ -83,6 +115,18 @@ class Assistant:
             return self._remember(command.args.get("content", ""))
         if intent == "memory_search":
             return self._memory_search(command.args.get("query", "") or command.raw)
+        if intent == "memory_list":
+            return self._memory_list()
+        if intent == "memory_show_subject":
+            return self._memory_show_subject(command.args.get("subject", ""))
+        if intent == "memory_delete":
+            return self._memory_delete(command.args.get("query", ""))
+        if intent == "memory_correct":
+            return self._memory_correct(command.args.get("query", ""))
+        if intent == "memory_pause":
+            return self._memory_pause(True)
+        if intent == "memory_resume":
+            return self._memory_pause(False)
         if intent == "help":
             return self._help()
         if intent == "exit":
@@ -109,14 +153,36 @@ class Assistant:
         from tools import application_control
 
         ok, msg = application_control.open_app(target)
-        return f"{target} açılıyor efendim." if ok else f"Açamadım: {msg}"
+        if ok:
+            return f"{target} açılıyor efendim."
+
+        # Yanlış yazım mı? En yakın uygulamayı öner ve onay bekle
+        suggestion, score = application_control.suggest(target)
+        if suggestion and score >= 0.6:
+            self.pending_app = suggestion
+            return (
+                f"'{target}' adında bir uygulama bulamadım efendim. "
+                f"'{suggestion}' mi demek istediniz?"
+            )
+        return f"Açamadım: {msg}"
         if not self.use_tools:
             return f"Uygulama açma modülü bağlı değil: {target}"
         permissions.require("application_control", "open")
         from tools import application_control
 
         ok, msg = application_control.open_app(target)
-        return f"{target} açılıyor efendim." if ok else f"Açamadım: {msg}"
+        if ok:
+            return f"{target} açılıyor efendim."
+
+        # Yanlış yazım mı? En yakın uygulamayı öner ve onay bekle
+        suggestion, score = application_control.suggest(target)
+        if suggestion and score >= 0.6:
+            self.pending_app = suggestion
+            return (
+                f"'{target}' adında bir uygulama bulamadım efendim. "
+                f"'{suggestion}' mi demek istediniz?"
+            )
+        return f"Açamadım: {msg}"
 
     def _close_app(self, target: str) -> str:
         if not target:
@@ -127,7 +193,17 @@ class Assistant:
         from tools import application_control
 
         ok, msg = application_control.close_app(target)
-        return f"{target} kapatıldı efendim." if ok else f"Kapatamadım: {msg}"
+        if ok:
+            return f"{target} kapatıldı efendim."
+
+        suggestion, score = application_control.suggest(target)
+        if suggestion and score >= 0.6:
+            self.pending_app = suggestion
+            return (
+                f"'{target}' adında açık bir uygulama bulamadım efendim. "
+                f"'{suggestion}' mi demek istediniz?"
+            )
+        return f"Kapatamadım: {msg}"
 
     def _list_apps(self) -> str:
         if not self.use_tools:
@@ -176,9 +252,116 @@ class Assistant:
             return "Hafızamda bununla ilgili bir şey bulamadım efendim."
         return "Hatırladıklarım:\n" + "\n".join(f"- {h.content}" for h in hits[:5])
 
+    # --- hafıza yönetimi (Faz 4) ---------------------------------------------
+    def _handle_confirmation(self, text: str) -> str | None:
+        """Onay bekleyen hafıza bilgisi varsa 'evet'/'hayır' ile çöz."""
+        if self.memory is None or not getattr(self.memory, "pending", None):
+            return None
+        lowered = (text or "").strip().lower()
+        if lowered in ("evet", "evet kaydet", "kaydet", "tabii", "olur", "evet efendim"):
+            result = self.memory.confirm_pending()
+            return result.message if result else "Kaydettim efendim."
+        if lowered in ("hayır", "hayir", "vazgeç", "vazgec", "istemiyorum", "hayır kaydetme"):
+            self.memory.reject_pending()
+            return "Peki efendim, kaydetmedim."
+        return None
+
+    def _handle_app_confirmation(self, text: str) -> str | None:
+        """'gople' → 'google mi demek istediniz?' onayını çöz."""
+        if not self.pending_app:
+            return None
+        lowered = (text or "").strip().lower()
+        if lowered in ("evet", "evet aç", "aç", "tabii", "olur", "evet efendim"):
+            target = self.pending_app
+            self.pending_app = None
+            return self._open_app(target)
+        if lowered in ("hayır", "hayir", "vazgeç", "vazgec", "istemiyorum", "hayır açma"):
+            self.pending_app = None
+            return "Peki efendim."
+        return None
+
+    def _memory_list(self) -> str:
+        if self.memory is None:
+            return "Hafıza modülü henüz bağlı değil efendim."
+        permissions.require("memory", "read")
+        rows = self.memory.all(limit=20)
+        if not rows:
+            return "Hafızamda henüz bir bilgi yok efendim."
+        lines = []
+        for r in rows:
+            label = self.memory.kind_label(r.get("kind", "info"))
+            lines.append(f"- ({label}) {r['content']}")
+        return "Hafızamda şunlar var efendim:\n" + "\n".join(lines)
+
+    def _memory_show_subject(self, subject: str) -> str:
+        if self.memory is None:
+            return "Hafıza modülü henüz bağlı değil efendim."
+        if not subject:
+            return "Kimin hakkında bilgi istediğinizi söyler misiniz efendim?"
+        permissions.require("memory", "read")
+        rows = self.memory.db.find_memories_by_subject(subject, limit=10)
+        if not rows:
+            hits = self.memory.recall(subject, limit=5)
+            rows = [{"content": h.content} for h in hits]
+        if not rows:
+            return f"{subject} hakkında kayıtlı bir bilgim yok efendim."
+        return f"{subject} hakkında bildiklerim:\n" + "\n".join(f"- {r['content']}" for r in rows)
+
+    def _memory_delete(self, query: str) -> str:
+        if self.memory is None:
+            return "Hafıza modülü henüz bağlı değil efendim."
+        if not query:
+            return "Hangi bilgiyi silmemi istersiniz efendim?"
+        permissions.require("memory", "write")
+        hits = self.memory.recall(query, limit=3)
+        if not hits:
+            return "Bunu hafızamda bulamadım efendim."
+        top = hits[0]
+        if top.id is not None:
+            self.memory.delete(top.id)
+        else:
+            # konuşma kaydında geçiyorsa oradan da sil
+            try:
+                self.memory.db.execute("DELETE FROM messages WHERE content LIKE ?", (f"%{top.content}%",))
+            except Exception:
+                pass
+        return f"Silindi efendim: {top.content}"
+
+    def _memory_correct(self, query: str) -> str:
+        if self.memory is None:
+            return "Hafıza modülü henüz bağlı değil efendim."
+        return ("Hangi bilgiyi düzeltmemi istediğinizi ve doğrusunu yazar mısınız efendim? "
+                "Örnek: 'Ahmet'in doğum günü 20 Mayıs' deyin, ben güncelleyeyim.")
+
+    def _memory_pause(self, pause: bool) -> str:
+        if self.memory is None:
+            return "Hafıza modülü henüz bağlı değil efendim."
+        self.memory.paused = pause
+        if pause:
+            return "Hafızayı geçici olarak durdurdum efendim. Yeni bilgi kaydetmeyeceğim."
+        return "Hafızayı yeniden açtım efendim."
+
     def _ai_fallback(self, text: str) -> str:
+        # Faz 4.7: önce hafızada doğrudan cevap var mı?
+        if self.memory is not None:
+            try:
+                direct = self.memory.retriever.answer_direct(text)
+                if direct:
+                    return direct
+            except Exception:
+                pass
+
         if self.ai is not None:
-            return self.ai.answer(text)
+            # Hafızadaki ilgili bilgileri bağlam olarak ver
+            prompt = text
+            if self.memory is not None:
+                try:
+                    context = self.memory.retriever.context_text(text, limit=3)
+                    if context:
+                        prompt = f"{context}\n\nKullanıcı sordu: {text}"
+                except Exception:
+                    pass
+            return self.ai.answer(prompt)
         if not settings.AI_ENABLED:
             return "Bunu anlayamadım efendim. Yapay zekâ şu anda kapalı; \"yardım\" yazarsanız yapabildiklerimi söylerim."
         return "Yapay zekâ modülü henüz bağlı değil efendim."

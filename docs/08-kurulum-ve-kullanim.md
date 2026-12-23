@@ -131,3 +131,47 @@ LUKA_CLOUD_AI_MODEL=
 * `voice/speech_to_text.py` WAV'ı 16 kHz float32 diziye çevirip modele verir
   (PyAV/ffmpeg sürüm uyumsuzluğundan etkilenmez).
 * Mikrofon yoksa `available()` False döner, klavye kullanımı devam eder.
+
+## Faz 4 — Hafıza ve kişisel bilgi sistemi
+
+### Dosyalar
+| Dosya | Görev |
+|---|---|
+| `memory/memory_types.py` | Hafıza kategorileri (kişisel, proje, olay, bilgi, kısa süreli) |
+| `memory/database.py` | SQLite şeması + göç (kind, subject, source, confidence, updated_at) |
+| `memory/memory_extractor.py` | Konuşmadan hatırlanabilir bilgi çıkarma (kural tabanlı) |
+| `memory/memory_validator.py` | Hassas bilgi / boş bilgi denetimi, güven düzeyi |
+| `memory/memory_search.py` | Klasik arama + anlamsal arama (TF-IDF kosinüs) |
+| `memory/memory_retriever.py` | İlgili bilgileri getirir, AI'ya bağlam üretir |
+| `memory/memory_updater.py` | Ekle / güncelle / çelişki bildir |
+| `memory/memory_manager.py` | Genel yönetici + onay bekleyen bilgi (`pending`) |
+
+### Kullanım örnekleri
+```
+Sen: Ayşe'nin doğum günü 3 Haziran
+Luka: ... Bu bilgiyi hafızama kaydetmemi ister misiniz efendim?
+Sen: evet
+Luka: Kaydettim efendim: Ayşe'in doğum günü 3 Haziran
+
+Sen: Ayşe'nin doğum günü ne zamandı
+Luka: Ayşe'in doğum günü 3 Haziran efendim.
+
+Sen: hakkımda ne biliyorsun
+Sen: Ayşe hakkında kaydettiğin bilgileri göster
+Sen: Ayşe'nin doğum günü bilgisini sil
+Sen: hafızayı durdur / hafızayı aç
+```
+
+### Yanlış yazılan uygulama adı
+```
+Sen: gople aç
+Luka: 'gople' adında bir uygulama bulamadım efendim. 'google chrome' mi demek istediniz?
+Sen: evet
+Luka: google chrome açılıyor efendim.
+```
+(`tools/fuzzy.py` — `difflib` benzerliği, eşik 0.6)
+
+### Notlar
+* Şifre, kart numarası, TC, API anahtarı gibi hassas bilgiler otomatik kaydedilmez.
+* Anlamsal arama yerel çalışır (ek model indirmez) — internet gerekmez.
+* Hafıza, yapay zekâ cevabından önce bağlam olarak verilir (`memory_retriever.context_text`).

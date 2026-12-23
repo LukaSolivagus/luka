@@ -26,8 +26,19 @@ _INTENTS: list[tuple[str, tuple[str, ...]]] = [
     ("time", ("saat kaç", "saati söyle", "şu an saat", "saat")),
     ("date", ("tarih ne", "bugün ayın kaçı", "bugün günlerden ne", "tarih")),
     ("system_info", ("sistem durumu", "sistem bilgisi", "ram", "cpu", "disk", "pil")),
-    ("remember", ("hatırla", "unutma", "kaydet")),
+    # Hafıza yönetimi (Faz 4) — "hatırla"dan ÖNCE: soru cümleleri kayıt sayılmasın
+    ("memory_list", ("hakkımda ne biliyorsun", "neler biliyorsun", "hafızanda neler var",
+                     "hafızayı göster", "hatırladıklarını göster", "hafıza listesi")),
+    ("memory_show_subject", ("hakkında kaydettiğin", "hakkında ne biliyorsun", "hakkında bilgi")),
     ("memory_search", ("hatırlıyor musun", "hafızada", "ne biliyorsun")),
+    ("remember", ("hatırla", "unutma", "kaydet")),
+    ("memory_delete", ("bu bilgiyi sil", "bunu unut", "artık hatırlama", "hafızadan sil",
+                       "kaydı sil", "bilgiyi sil", "bilgisini sil", "sil bunu")),
+    ("memory_correct", ("şu bilgiyi düzelt", "bilgiyi düzelt", "bunu düzelt", "yanlış hatırlıyorsun",
+                        "şunu düzelt")),
+    ("memory_pause", ("hafızayı durdur", "hafızayı geçici olarak durdur", "hafızayı kapat",
+                      "hafızayı duraklat")),
+    ("memory_resume", ("hafızayı aç", "hafızayı devam ettir", "hafızayı sürdür")),
     ("list_apps", ("çalışan uygulama", "açık uygulama", "ne açık")),
     ("web_search", ("ara:", "ara ", "internette ara", "google")),
     # "aç"/"kapat" yalnızca cümle sonunda hedef fiili olarak sayılır;
@@ -105,6 +116,22 @@ def _extract_args(intent: str, lowered: str) -> dict[str, str]:
         for prefix in ("hatırlıyor musun ", "hafızada ara ", "hafızada "):
             if lowered.startswith(prefix):
                 return {"query": lowered[len(prefix):].strip(" ?")}
+    if intent == "memory_show_subject":
+        # "ahmet hakkında kaydettiğin bilgileri göster" → subject = ahmet
+        for sep in (" hakkında", " hakkinda"):
+            if sep in lowered:
+                return {"subject": lowered.split(sep)[0].strip(" ,.'")}
+    if intent == "memory_delete":
+        # "ahmet'in doğum günü bilgisini sil" → query
+        cleaned = lowered
+        for w in ("bu bilgiyi sil", "bunu unut", "artık hatırlama", "hafızadan sil",
+                  "kaydı sil", "bilgiyi sil", "bilgisini sil", "sil bunu"):
+            cleaned = cleaned.replace(w, "")
+        return {"query": cleaned.strip(" ,.'?")}
+    if intent == "memory_correct":
+        return {"query": lowered.replace("şu bilgiyi düzelt", "").replace("bilgiyi düzelt", "")
+                .replace("bunu düzelt", "").replace("yanlış hatırlıyorsun", "")
+                .replace("şunu düzelt", "").strip(" ,.'?")}
     return {}
 
 

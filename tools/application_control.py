@@ -137,6 +137,27 @@ def resolve(name: str) -> str:
     return raw
 
 
+def suggest(name: str, threshold: float = 0.6) -> tuple[str | None, float]:
+    """Yanlış yazılmış uygulama adına en yakın gerçek uygulamayı bul.
+
+    "gople" → ("google chrome", 0.85). Bulunamazsa (None, 0.0).
+    """
+    from tools.fuzzy import closest
+
+    candidates: list[str] = list(ALIASES.keys())
+    try:
+        apps = app_scanner.ensure_scanned()
+        candidates += list(apps.keys())
+    except Exception:
+        pass
+    # tekrarları at, çok kısa adları eleme
+    seen: list[str] = []
+    for c in candidates:
+        if len(c) >= 3 and c not in seen:
+            seen.append(c)
+    return closest(name, seen, threshold=threshold)
+
+
 def _open_uwp(app_id: str) -> bool:
     """UWP/Mağaza uygulaması: shell:AppsFolder\\<AppID> ile aç (WindowsApps korumalı)."""
     try:
