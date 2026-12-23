@@ -232,3 +232,35 @@ def test_xlsx_okunur(tmp_path, monkeypatch):
 
     ok, text = read_any(str(target))
     assert ok and "Satış" in text and "100" in text
+
+
+# --- Google entegrasyonu ----------------------------------------------------
+def test_google_istemci_dosyasi_taniniyor():
+    from integrations import google_auth
+
+    assert google_auth.has_client() is True
+    assert len(google_auth.client_info().get("client_id", "")) > 20
+
+
+def test_google_baglanti_yoksa_anlamli_mesaj():
+    from integrations import google_calendar, google_drive, google_gmail
+
+    assert google_drive.list_files(3).ok is False
+    assert "bağlı değil" in google_drive.list_files(3).message.lower()
+    assert "bağlı değil" in google_calendar.today().message.lower()
+    assert "bağlı değil" in google_gmail.summarize(2).message.lower()
+
+
+def test_google_durum_metni():
+    from integrations import google_auth
+
+    text = google_auth.status_text()
+    assert "Google" in text
+
+
+def test_google_token_dosyasi_yoksa_baglanmiyor(monkeypatch, tmp_path):
+    from integrations import google_auth
+
+    monkeypatch.setattr(google_auth, "TOKEN_FILE", tmp_path / "token.json")
+    monkeypatch.setenv("LUKA_GOOGLE_NO_BROWSER", "1")
+    assert google_auth.connected() is False

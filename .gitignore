@@ -24,3 +24,7 @@ logs/*.log
 dist/
 build/
 *.spec
+
+# Google OAuth istemci dosyası (gizli)
+data/google_oauth.json
+data/google_token.json

@@ -187,6 +187,16 @@ class Assistant:
             return self._calendar_add(command.raw)
         if intent == "mail_draft":
             return self._mail_draft(command.raw)
+        if intent == "google_connect":
+            return self._google_connect()
+        if intent == "google_status":
+            return self._google_status()
+        if intent == "google_drive":
+            return self._google_drive(command.raw)
+        if intent == "google_calendar":
+            return self._google_calendar(command.raw)
+        if intent == "google_mail":
+            return self._google_mail(command.raw)
         if intent == "cloud_status":
             return self._cloud_status()
         if intent == "cloud_list":
@@ -804,6 +814,65 @@ class Assistant:
         cleaned = text.replace("taslak hazırla", "").replace("mail taslağı", "").replace("e-posta taslağı", "")
         return ("Taslak için: 'taslak hazırla ahmet@example.com konu: toplantı' — "
                 "şu an: " + cleaned.strip())
+
+    # --- Faz 5: Google entegrasyonu (Drive / Calendar / Gmail) ---------------
+    def _google_connect(self) -> str:
+        """Tarayıcıyı ayrı bir süreçte aç; komut döngüsü beklemesin."""
+        import subprocess
+        import sys
+
+        from integrations import google_auth
+
+        if google_auth.connected():
+            return "Google hesabı zaten bağlı efendim."
+        if not google_auth.has_client():
+            return google_auth.status_text()
+        try:
+            subprocess.Popen(
+                [sys.executable, "-m", "integrations.google_login"],
+                cwd=str(__import__("pathlib").Path(__file__).resolve().parent.parent),
+                creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),
+            )
+        except Exception as exc:
+            return f"Google girişi başlatılamadı efendim: {exc}"
+        return ("Tarayıcı açıldı efendim. Google hesabınızla giriş yapıp izin verin; "
+                "bitince 'google durumu' ile kontrol edebilirsiniz.")
+
+    def _google_status(self) -> str:
+        from integrations import google_auth
+
+        return google_auth.status_text()
+
+    def _google_drive(self, text: str) -> str:
+        from integrations import google_drive
+
+        cleaned = (text or "")
+        for w in ("drive'daki dosyalar", "drive dosyaları", "google drive dosyaları",
+                  "drive'da ara", "drive'da bul", "drive'daki", "luka", "google", "drive"):
+            cleaned = cleaned.replace(w, "").replace(w.capitalize(), "")
+        cleaned = cleaned.strip(" ,.'?")
+        result = google_drive.search(cleaned) if cleaned else google_drive.list_files(10)
+        return result.message
+
+    def _google_calendar(self, text: str) -> str:
+        from integrations import google_calendar
+
+        lowered = (text or "").lower()
+        if "bugün" in lowered:
+            result = google_calendar.list_events(days=1)
+        elif "yarın" in lowered:
+            result = google_calendar.list_events(days=2)
+        else:
+            result = google_calendar.list_events(days=7)
+        return result.message
+
+    def _google_mail(self, text: str) -> str:
+        from integrations import google_gmail
+
+        lowered = (text or "").lower()
+        if "özet" in lowered:
+            return google_gmail.summarize(5).message
+        return google_gmail.list_messages(5).message
 
     # --- Faz 5: bulut depolama ------------------------------------------------
     def _cloud_status(self) -> str:
