@@ -12,11 +12,15 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor, QFont
 from PySide6.QtWidgets import (
     QApplication,
+    QCheckBox,
+    QComboBox,
     QFrame,
     QHBoxLayout,
     QLabel,
     QLineEdit,
     QPushButton,
+    QSlider,
+    QTabWidget,
     QTextEdit,
     QVBoxLayout,
     QWidget,
@@ -52,7 +56,12 @@ class StatusDot(QLabel):
 
 class DesktopApp:
     def __init__(self, assistant: Assistant | None = None, speak: bool = False) -> None:
-        self.assistant = assistant or Assistant()
+        if assistant is None:
+            from ai.ai_manager import AIManager
+            from memory.memory_manager import MemoryManager
+
+            assistant = Assistant(memory=MemoryManager(), ai=AIManager())
+        self.assistant = assistant
         self.speak = speak
         self.running = False
         self.app: QApplication | None = None
@@ -162,10 +171,230 @@ class DesktopApp:
         self.entry.setEnabled(False)
         self.send_button.setEnabled(False)
 
+        # --- Faz 5: yönetim paneli (sekmeler) ---
+        self.tabs = QTabWidget()
+        self.tabs.setStyleSheet(
+            f"QTabWidget::pane {{ border: 1px solid {BORDER}; border-radius: 8px; }}"
+            f"QTabBar::tab {{ background: {PANEL}; color: {MUTED}; padding: 7px 14px;"
+            f" border-top-left-radius: 6px; border-top-right-radius: 6px; }}"
+            f"QTabBar::tab:selected {{ background: {ACCENT}; color: #0d1117; font-weight: bold; }}"
+        )
+        self.tabs.addTab(self._build_status_tab(), "Sistem Durumu")
+        self.tabs.addTab(self._build_memory_tab(), "Hafıza")
+        self.tabs.addTab(self._build_tasks_tab(), "Görevler")
+        self.tabs.addTab(self._build_settings_tab(), "Ayarlar")
+        root.addWidget(self.tabs)
+
         # idle sayaç (hareketsizlik)
         self._idle_timer = QTimer(window)
         self._idle_timer.timeout.connect(self._check_idle)
         return window
+
+    # --- Faz 5: yönetim panelleri -------------------------------------------
+    def _build_status_tab(self) -> QWidget:
+        w = QWidget()
+        lay = QVBoxLayout(w)
+        lay.setContentsMargins(10, 10, 10, 10)
+        self.status_text = QTextEdit()
+        self.status_text.setReadOnly(True)
+        self.status_text.setStyleSheet(
+            f"QTextEdit {{ background-color: {PANEL}; color: {TEXT}; border: 1px solid {BORDER};"
+            f" border-radius: 8px; padding: 8px; font-size: 12px; }}"
+        )
+        lay.addWidget(self.status_text)
+        btn = QPushButton("Yenile")
+        btn.setStyleSheet(
+            f"QPushButton {{ background-color: {PANEL}; color: {TEXT}; border: 1px solid {BORDER};"
+            f" border-radius: 8px; padding: 6px 14px; }}"
+        )
+        btn.clicked.connect(self._refresh_status_tab)
+        lay.addWidget(btn)
+        self._refresh_status_tab()
+        return w
+
+    def _build_memory_tab(self) -> QWidget:
+        w = QWidget()
+        lay = QVBoxLayout(w)
+        lay.setContentsMargins(10, 10, 10, 10)
+        self.memory_text = QTextEdit()
+        self.memory_text.setReadOnly(True)
+        self.memory_text.setStyleSheet(
+            f"QTextEdit {{ background-color: {PANEL}; color: {TEXT}; border: 1px solid {BORDER};"
+            f" border-radius: 8px; padding: 8px; font-size: 12px; }}"
+        )
+        lay.addWidget(self.memory_text)
+        row = QHBoxLayout()
+        for label, slot in (("Yenile", self._refresh_memory_tab),
+                            ("Yedekle", self._backup_memory),
+                            ("Kayıtları Temizle", self._clear_memory)):
+            b = QPushButton(label)
+            b.setStyleSheet(
+                f"QPushButton {{ background-color: {PANEL}; color: {TEXT}; border: 1px solid {BORDER};"
+                f" border-radius: 8px; padding: 6px 14px; }}"
+            )
+            b.clicked.connect(slot)
+            row.addWidget(b)
+        row.addStretch(1)
+        lay.addLayout(row)
+        self._refresh_memory_tab()
+        return w
+
+    def _build_tasks_tab(self) -> QWidget:
+        w = QWidget()
+        lay = QVBoxLayout(w)
+        lay.setContentsMargins(10, 10, 10, 10)
+        self.tasks_text = QTextEdit()
+        self.tasks_text.setReadOnly(True)
+        self.tasks_text.setStyleSheet(
+            f"QTextEdit {{ background-color: {PANEL}; color: {TEXT}; border: 1px solid {BORDER};"
+            f" border-radius: 8px; padding: 8px; font-size: 12px; }}"
+        )
+        lay.addWidget(self.tasks_text)
+        btn = QPushButton("Yenile")
+        btn.setStyleSheet(
+            f"QPushButton {{ background-color: {PANEL}; color: {TEXT}; border: 1px solid {BORDER};"
+            f" border-radius: 8px; padding: 6px 14px; }}"
+        )
+        btn.clicked.connect(self._refresh_tasks_tab)
+        lay.addWidget(btn)
+        self._refresh_tasks_tab()
+        return w
+
+    def _build_settings_tab(self) -> QWidget:
+        w = QWidget()
+        lay = QVBoxLayout(w)
+        lay.setContentsMargins(10, 10, 10, 10)
+
+        # yapay zekâ modeli
+        row1 = QHBoxLayout()
+        row1.addWidget(QLabel("Yapay zekâ modeli:"))
+        self.model_combo = QComboBox()
+        self.model_combo.addItems(self._available_models())
+        self.model_combo.setStyleSheet(
+            f"QComboBox {{ background-color: {PANEL}; color: {TEXT}; border: 1px solid {BORDER};"
+            f" border-radius: 6px; padding: 5px; }}"
+        )
+        row1.addWidget(self.model_combo, 1)
+        lay.addLayout(row1)
+
+        # ses ayarları
+        row2 = QHBoxLayout()
+        self.voice_check = QCheckBox("Sesli yanıt")
+        self.voice_check.setChecked(bool(settings.VOICE_ENABLED))
+        self.voice_check.setStyleSheet(f"color: {TEXT};")
+        row2.addWidget(self.voice_check)
+        row2.addWidget(QLabel("Ses seviyesi:"))
+        self.volume_slider = QSlider()
+        self.volume_slider.setOrientation(Qt.Horizontal)
+        self.volume_slider.setRange(0, 100)
+        self.volume_slider.setValue(60)
+        self.volume_slider.setFixedWidth(160)
+        row2.addWidget(self.volume_slider)
+        row2.addStretch(1)
+        lay.addLayout(row2)
+
+        # uygula
+        apply_btn = QPushButton("Ayarları Uygula")
+        apply_btn.setStyleSheet(
+            f"QPushButton {{ background-color: #238636; color: white; border: none;"
+            f" border-radius: 8px; padding: 8px 18px; font-weight: bold; }}"
+        )
+        apply_btn.clicked.connect(self._apply_settings)
+        lay.addWidget(apply_btn)
+
+        self.settings_note = QLabel("")
+        self.settings_note.setStyleSheet(f"color: {MUTED}; font-size: 11px;")
+        lay.addWidget(self.settings_note)
+        lay.addStretch(1)
+        return w
+
+    @staticmethod
+    def _available_models() -> list[str]:
+        """Yerel Ollama modelleri + yapılandırılmış bulut modeli."""
+        models: list[str] = []
+        try:
+            from ai.local_ai import LocalAI
+
+            models = list(LocalAI().models())
+        except Exception:
+            models = []
+        if settings.CLOUD_AI_MODEL:
+            models.append(settings.CLOUD_AI_MODEL)
+        if not models:
+            models = [settings.LOCAL_AI_MODEL or "llama3.2"]
+        return models
+
+    def _refresh_status_tab(self) -> None:
+        try:
+            from tools import process_manager
+
+            snap = process_manager.snapshot(top=5)
+            lines = [process_manager.report(snap), ""]
+            lines.append("En çok bellek kullanan süreçler:")
+            for p in snap.top:
+                lines.append(f"• {p.name} — {p.memory_mb} MB")
+            lines.append("")
+            lines.append(f"Oturum: {self.assistant.sessions.current.id if self.assistant.sessions.current else '-'}")
+            from security.audit import audit
+
+            lines.append("")
+            lines.append("Son işlemler:")
+            for e in audit.tail(5):
+                lines.append(f"• {e['time']} — {e['action']} ({e['decision']})")
+            self.status_text.setPlainText("\n".join(lines))
+        except Exception as exc:
+            self.status_text.setPlainText(f"Durum okunamadı: {exc}")
+
+    def _refresh_memory_tab(self) -> None:
+        try:
+            rows = self.assistant.memory.all(50) if self.assistant.memory else []
+            if not rows:
+                self.memory_text.setPlainText("Hafızada kayıt yok efendim.")
+                return
+            lines = [f"• ({r.get('kind', 'info')}) {r['content']}" for r in rows]
+            self.memory_text.setPlainText(f"Hafızadaki kayıtlar ({len(rows)}):\n" + "\n".join(lines))
+        except Exception as exc:
+            self.memory_text.setPlainText(f"Hafıza okunamadı: {exc}")
+
+    def _backup_memory(self) -> None:
+        try:
+            from security import backup as backup_mod
+
+            info = backup_mod.backup_database()
+            self.memory_text.append("\n" + (f"Yedeklendi: {info.name}" if info else "Yedeklenemedi."))
+        except Exception as exc:
+            self.memory_text.append(f"\nYedek hatası: {exc}")
+
+    def _clear_memory(self) -> None:
+        try:
+            if self.assistant.memory:
+                self.assistant.memory.forget_all()
+            self._refresh_memory_tab()
+        except Exception as exc:
+            self.memory_text.setPlainText(f"Temizlenemedi: {exc}")
+
+    def _refresh_tasks_tab(self) -> None:
+        try:
+            from automation.task_manager import tasks as task_manager
+
+            lines = [f"• [{t.priority}] {t.title} — {t.status}" for t in task_manager.items]
+            if not lines:
+                lines = ["Henüz görev yok efendim."]
+            self.tasks_text.setPlainText("Görevler:\n" + "\n".join(lines))
+        except Exception as exc:
+            self.tasks_text.setPlainText(f"Görevler okunamadı: {exc}")
+
+    def _apply_settings(self) -> None:
+        model = self.model_combo.currentText()
+        try:
+            settings.LOCAL_AI_MODEL = model
+            settings.VOICE_ENABLED = bool(self.voice_check.isChecked())
+            if self.assistant.ai is not None:
+                self.assistant.ai.local_model = model
+            self.speak = bool(self.voice_check.isChecked())
+            self.settings_note.setText(f"Uygulandı: model={model}, ses={'açık' if self.speak else 'kapalı'}")
+        except Exception as exc:
+            self.settings_note.setText(f"Ayar uygulanamadı: {exc}")
 
     @staticmethod
     def _indicator(name: str, tip: str) -> QLabel:

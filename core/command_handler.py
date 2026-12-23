@@ -19,6 +19,9 @@ class Command:
 
 # Niyet sözlüğü: (niyet, anahtar kelimeler)
 _INTENTS: list[tuple[str, tuple[str, ...]]] = [
+    # Çok adımlı görev: "X aç, Y incele ve Z özetle" → otomasyon (en önce)
+    ("task_run", ("görev çalıştır", "adımları çalıştır", "araştırma dosyamı aç",
+                  " ve özetle", ", notları incele", "notları incele")),
     ("greeting", ("merhaba", "selam", "günaydın", "iyi akşamlar", "hello")),
     # "LUKA'yı kapat" / "oturumu bitir" önce gelir: "kapat" diye uygulama kapatmaya gitmesin
     ("exit", ("luka'yı kapat", "lukayı kapat", "oturumu bitir", "oturumu kapat",
@@ -45,6 +48,7 @@ _INTENTS: list[tuple[str, tuple[str, ...]]] = [
                       "hafızayı duraklat")),
     ("memory_resume", ("hafızayı aç", "hafızayı devam ettir", "hafızayı sürdür")),
     ("list_apps", ("çalışan uygulama", "açık uygulama", "ne açık")),
+    ("file_search", ("dosya ara", "dosyalarda ara", "dosya bul")),
     # "google'da ara", "google'da hava durumu ara" → arama; "google'u aç" → uygulama
     ("web_search", ("ara:", "internette ara", "google'da ara", "google'da", "web'de ara",
                     "ara ", " ara")),
@@ -52,6 +56,20 @@ _INTENTS: list[tuple[str, tuple[str, ...]]] = [
     # "kaç?", "açık", "açıklama" gibi kelimeleri yakalamasın.
     ("open_app", (" aç", " aç.", " aç?", "aç ", "başlat", "çalıştır")),
     ("close_app", (" kapat", " kapat.", " kapat?", "kapat ", "durdur")),
+    # Faz 5 — dosya, otomasyon, entegrasyon
+    ("file_list", ("klasörünü listele", "klasördeki dosyaları", "klasörü göster",
+                   "dosyaları listele", "klasöründe neler var", "klasörü listele")),
+    ("file_read", ("dosyasını oku", "dosyayı oku", "dosyasını incele", "dosyasını aç ve oku")),
+    ("folder_summary", ("klasörünü özetle", "dosyaları özetle", "klasör özeti")),
+    ("task_run", ("araştırma dosyamı aç", "görev çalıştır", "adımları çalıştır")),
+    ("task_list", ("görevlerim", "görev listesi", "bekleyen görevler")),
+    ("task_add", ("görev ekle", "yeni görev")),
+    ("calendar_show", ("takvim", "ajandam", "randevularım", "etkinliklerim")),
+    ("calendar_add", ("takvime ekle", "randevu ekle", "etkinlik ekle")),
+    ("mail_draft", ("taslak hazırla", "mail taslağı", "e-posta taslağı")),
+    ("backup_list", ("yedekleri göster", "yedek listesi", "yedekleri say")),
+    ("backup", ("hafızayı yedekle", "yedek al", "yedekle")),
+    ("audit_show", ("işlem kayıtları", "son işlemler", "kayıtları göster")),
     ("help", ("yardım", "ne yapabilirsin", "komutlar")),
 ]
 
@@ -103,6 +121,32 @@ def _extract_args(intent: str, lowered: str) -> dict[str, str]:
                         target = target[: -len(case)]
                         break
                 return {"target": target}
+    if intent == "file_list":
+        cleaned = lowered
+        for w in ("klasörünü listele", "klasördeki dosyaları", "klasörü göster",
+                  "dosyaları listele", "klasöründe neler var", "klasörü listele"):
+            cleaned = cleaned.replace(w, "")
+        return {"folder": cleaned.strip(" ,.'?")}
+    if intent == "file_read":
+        cleaned = lowered
+        for w in ("dosyasını oku", "dosyayı oku", "dosyasını incele", "dosyasını aç ve oku"):
+            cleaned = cleaned.replace(w, "")
+        return {"file": cleaned.strip(" ,.'?")}
+    if intent == "file_search":
+        cleaned = lowered
+        for w in ("dosya ara", "dosyalarda ara", "dosya bul"):
+            cleaned = cleaned.replace(w, "")
+        return {"pattern": cleaned.strip(" ,.'?")}
+    if intent == "folder_summary":
+        cleaned = lowered
+        for w in ("klasörünü özetle", "dosyaları özetle", "klasör özeti"):
+            cleaned = cleaned.replace(w, "")
+        return {"folder": cleaned.strip(" ,.'?")}
+    if intent == "task_add":
+        cleaned = lowered
+        for w in ("görev ekle", "yeni görev"):
+            cleaned = cleaned.replace(w, "")
+        return {"title": cleaned.strip(" ,.'?")}
     if intent == "web_search":
         # "google'da ara: hava durumu" → baştaki kalıpları at
         cleaned = lowered

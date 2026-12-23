@@ -67,3 +67,17 @@ python -m pytest                # testler
 Şu an çalışan komutlar: `merhaba`, `saat kaç`, `sistem durumu`, `<uygulama> aç`,
 `<uygulama> kapat`, `ara: <konu>`, `yardım`, `çık`.
 Araç modülleri Faz 4'te, yapay zekâ Faz 3'te bağlanacak.
+
+
+---
+
+## Faz 5 — LUKA 1.0
+
+- **Bilgisayar kontrolü:** dosya/klasör işlemleri, süreç ve sistem durumu, tarayıcı, uygulama yönetimi
+- **Entegrasyonlar:** takvim, e-posta taslağı, görev yöneticisi, web araştırması, dosya servisi
+- **Güvenlik:** kullanıcı rolleri, işlem izinleri, onay kapısı, dosya erişim sınırları, denetim kaydı, DPAPI ile şifreli anahtar kasası, hafıza yedekleme/geri yükleme
+- **Otomasyon:** çok adımlı görev planı, önceliklendirme, hata durumunda güvenli durma, tekrarlayan görevler
+- **Arayüz:** Sistem Durumu / Hafıza / Görevler / Ayarlar sekmeleri (model seçimi, ses ayarları)
+- **Paketleme:** `app_packaging/setup.py` (PyInstaller derleme, Inno Setup kurulum, otomatik başlatma), `app_packaging/updater.py`
+
+Ayrıntılar: [docs/09-faz5-ozellikler.md](docs/09-faz5-ozellikler.md)

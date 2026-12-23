@@ -28,6 +28,20 @@ PERMISSIONS: dict[tuple[str, str], Level] = {
     ("memory", "read"): Level.ALLOW,
     ("memory", "write"): Level.ALLOW,
     ("memory", "clear"): Level.CONFIRM,
+    # Faz 5 — dosya işlemleri
+    ("file_manager", "read"): Level.ALLOW,
+    ("file_manager", "write"): Level.CONFIRM,
+    ("file_manager", "delete"): Level.DENY,
+    # Faz 5 — otomasyon ve entegrasyonlar
+    ("automation", "run"): Level.ALLOW,
+    ("automation", "recurring"): Level.CONFIRM,
+    ("integration", "read"): Level.ALLOW,
+    ("integration", "write"): Level.CONFIRM,
+    ("integration", "send"): Level.CONFIRM,
+    # Faz 5 — güvenlik
+    ("security", "backup"): Level.ALLOW,
+    ("security", "restore"): Level.CONFIRM,
+    ("security", "audit"): Level.ALLOW,
 }
 
 # Kesinlikle yasak olan işlem adları (araç adından bağımsız)
